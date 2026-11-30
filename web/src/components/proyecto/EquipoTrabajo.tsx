@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { supabase, ok } from '../../lib/supabase'
 import { nombreDe, usePermisos, useSesion } from '../../lib/sesion'
-import type { Asignacion } from '../../lib/tipos'
-import { SEGMENTOS, etiqueta } from '../../lib/catalogos'
+import { ROLES_DE_CUENTA, type Asignacion, type LineaEquipo } from '../../lib/tipos'
+import { LINEAS_EQUIPO, ROLES, SEGMENTOS, etiqueta } from '../../lib/catalogos'
 import { fechaHora } from '../../lib/formato'
 import { Campo, Cargando, ErrorMsg, Pill, Vacio, mensajeError, useCarga } from '../ui'
 import type { Miembro, PropsPestana } from '../../pages/Proyecto'
@@ -89,7 +89,7 @@ export default function EquipoTrabajo({ proyecto, recargarProyecto, miembros }: 
     }
   }
 
-  const ingenieros = usuarios.filter((u) => (u.rol === 'ingeniero' || u.rol === 'gerente') && u.activo && u.user_id !== proyecto.responsable_id)
+  const ingenieros = usuarios.filter((u) => ROLES_DE_CUENTA.includes(u.rol) && u.activo && u.user_id !== proyecto.responsable_id)
   const pendientes = (historial.datos ?? []).filter((a) => a.estado === 'pendiente')
   const candidatos = usuarios.filter((u) => u.activo && u.user_id !== proyecto.responsable_id && !miembros.some((m) => m.user_id === u.user_id))
 
@@ -97,9 +97,12 @@ export default function EquipoTrabajo({ proyecto, recargarProyecto, miembros }: 
     <div className="grid grid-2" style={{ alignItems: 'start' }}>
       <div className="pila">
         <section className="tarjeta pila">
-          <h2>Responsable</h2>
+          <h2>Responsable de la cuenta</h2>
+          <p className="sec chico" style={{ margin: 0 }}>
+            Siempre hay uno: un ingeniero, el ingeniero en jefe o un vendedor. Lo define la gerencia. Responde por la relación con el cliente, los decisores y la revisión de resultados.
+          </p>
           <div className="fila-entre">
-            <b>{proyecto.responsable_nombre ?? 'Oficina de prospectación (sin ingeniero)'}</b>
+            <b>{proyecto.responsable_nombre ?? 'Oficina de prospectación (sin responsable)'}</b>
             {proyecto.responsable_id && p.gestion && (
               <button className="chico" onClick={() => void asignar(null)} disabled={!motivo || !nota} title="Necesita motivo y nota">
                 Devolver a la oficina
@@ -126,7 +129,7 @@ export default function EquipoTrabajo({ proyecto, recargarProyecto, miembros }: 
 
           {puedeAsignar ? (
             <>
-              <h3>{esTraspaso ? (p.gestion ? 'Traspasar a otro ingeniero' : 'Pedir traspaso a otro ingeniero') : 'Asignar a un ingeniero'}</h3>
+              <h3>{esTraspaso ? (p.gestion ? 'Traspasar la cuenta' : 'Pedir traspaso de la cuenta') : 'Asignar el responsable'}</h3>
               {p.gestion && !sugerencias.cargando && (sugerencias.datos ?? []).length > 0 && (
                 <div className="pila chico">
                   <span className="sec">Sugeridos (zona, especialidad en {etiqueta(SEGMENTOS, proyecto.segmento)}, relación previa y carga). Tú decides:</span>
@@ -142,18 +145,18 @@ export default function EquipoTrabajo({ proyecto, recargarProyecto, miembros }: 
                   ))}
                 </div>
               )}
-              <Campo etiqueta="Ingeniero">
+              <Campo etiqueta="Responsable">
                 <select id="as-destino" value={destino} onChange={(e) => setDestino(e.target.value)}>
                   <option value="">Elegir…</option>
                   {ingenieros.map((u) => (
-                    <option key={u.user_id} value={u.user_id}>{u.nombre}</option>
+                    <option key={u.user_id} value={u.user_id}>{u.nombre} · {ROLES[u.rol]}</option>
                   ))}
                 </select>
               </Campo>
               <Campo etiqueta={esTraspaso ? 'Motivo *' : 'Motivo (opcional)'}>
                 <input id="as-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Cambio de zona, especialidad, carga…" />
               </Campo>
-              <Campo etiqueta={esTraspaso ? 'Nota de traspaso *' : 'Nota para el ingeniero'}>
+              <Campo etiqueta={esTraspaso ? 'Nota de traspaso *' : 'Nota para el responsable'}>
                 <textarea id="as-nota" value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Qué se habló, con quién, qué está pendiente y la próxima fecha acordada." />
               </Campo>
               <ErrorMsg error={error} />
@@ -165,14 +168,16 @@ export default function EquipoTrabajo({ proyecto, recargarProyecto, miembros }: 
               </div>
             </>
           ) : (
-            <p className="sec chico">Solo el gerente, la oficina o el ingeniero responsable pueden cambiar el responsable.</p>
+            <p className="sec chico">Solo el gerente, la oficina o el responsable de la cuenta pueden cambiar el responsable.</p>
           )}
         </section>
+
+        <ResponsablesLinea proyecto={proyecto} recargarProyecto={recargarProyecto} />
 
         <section className="tarjeta pila">
           <h2>Compartido con</h2>
           <p className="sec chico" style={{ margin: 0 }}>
-            Un ingeniero solo ve sus proyectos. Para que otro ingeniero trabaje aquí, agrégalo como colaborador (edita) o seguidor (lee y comenta). El gerente y la oficina ven todos los proyectos.
+            Cada persona ve sus cuentas y las de sus líneas. Para que alguien más trabaje aquí, agrégalo como colaborador (edita) o seguidor (lee y comenta). El gerente, la oficina y el ingeniero en jefe ven todas las cuentas.
           </p>
           {miembros.length === 0 ? (
             <span className="sec chico">Nadie más.</span>
@@ -236,5 +241,104 @@ export default function EquipoTrabajo({ proyecto, recargarProyecto, miembros }: 
         )}
       </section>
     </div>
+  )
+}
+
+/**
+ * Responsables por línea (Andrea, 30/nov/2026; migración 0146).
+ * Lubricantes y grasas van juntos; neumáticos puede tener un experto. Sin
+ * responsable propio, la línea la lleva el responsable de la cuenta. Lo
+ * define la gestión; cambiar a quien ya la llevaba pide motivo y nota.
+ */
+function ResponsablesLinea({ proyecto, recargarProyecto }: Pick<PropsPestana, 'proyecto' | 'recargarProyecto'>) {
+  const { usuarios } = useSesion()
+  const p = usePermisos()
+  const [editando, setEditando] = useState<LineaEquipo | null>(null)
+  const [destino, setDestino] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const [nota, setNota] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [guardando, setGuardando] = useState(false)
+
+  const actual = (l: LineaEquipo) => proyecto.responsables_linea?.find((r) => r.linea === l) ?? null
+  const personas = usuarios.filter((u) => ROLES_DE_CUENTA.includes(u.rol) && u.activo)
+  const yaLaLleva = editando ? !!actual(editando) : false
+
+  const abrir = (l: LineaEquipo) => {
+    setEditando(l)
+    setDestino(actual(l)?.user_id ?? '')
+    setMotivo('')
+    setNota('')
+    setError(null)
+  }
+
+  const guardar = async () => {
+    if (!editando) return
+    const nuevo = destino || null
+    if (yaLaLleva && (!motivo.trim() || !nota.trim())) return setError('Cambiar a quien ya lleva la línea necesita motivo y nota de traspaso.')
+    setGuardando(true)
+    setError(null)
+    try {
+      ok(await supabase.rpc('b2b_asignar_linea', { p_proyecto: proyecto.id, p_linea: editando, p_user: nuevo, p_motivo: motivo || null, p_nota: nota || null }))
+      setEditando(null)
+      await recargarProyecto()
+    } catch (e) {
+      setError(mensajeError(e))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <section className="tarjeta pila">
+      <h2>Responsables por línea</h2>
+      <p className="sec chico" style={{ margin: 0 }}>
+        Si una línea no tiene responsable propio, la lleva el responsable de la cuenta. Cada responsable de línea ve y edita la cuenta, tiene su propio contacto en la agenda y queda asignado a la empresa en Flota SAREGO.
+      </p>
+      {(Object.keys(LINEAS_EQUIPO) as LineaEquipo[]).map((l) => {
+        const r = actual(l)
+        return (
+          <div key={l} className="pila" style={{ gap: 6 }}>
+            <div className="fila-entre">
+              <span>
+                <b>{LINEAS_EQUIPO[l]}:</b>{' '}
+                {r ? <>{r.nombre ?? nombreDe(usuarios, r.user_id)} <span className="sec chico">· desde {fechaHora(r.desde)}</span></> : (
+                  <span className="sec">{proyecto.responsable_nombre ? `la lleva ${proyecto.responsable_nombre} (responsable de la cuenta)` : 'sin responsable de cuenta todavía'}</span>
+                )}
+              </span>
+              {p.gestion && proyecto.responsable_id && editando !== l && (
+                <button className="chico" onClick={() => abrir(l)}>{r ? 'Cambiar' : 'Asignar experto'}</button>
+              )}
+            </div>
+            {editando === l && (
+              <div className="pila" style={{ gap: 6 }}>
+                <Campo etiqueta="Responsable de la línea">
+                  <select id={'linea-' + l} value={destino} onChange={(e) => setDestino(e.target.value)}>
+                    <option value="">La lleva el responsable de la cuenta</option>
+                    {personas.filter((u) => u.user_id !== proyecto.responsable_id).map((u) => (
+                      <option key={u.user_id} value={u.user_id}>{u.nombre} · {ROLES[u.rol]}</option>
+                    ))}
+                  </select>
+                </Campo>
+                {yaLaLleva && (
+                  <>
+                    <Campo etiqueta="Motivo *"><input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Cambio de zona, especialidad, carga…" /></Campo>
+                    <Campo etiqueta="Nota de traspaso *"><textarea value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Qué se habló, con quién, qué está pendiente." /></Campo>
+                  </>
+                )}
+                <ErrorMsg error={error} />
+                <div className="fila">
+                  <button onClick={() => setEditando(null)}>Cancelar</button>
+                  <button className="primario" disabled={guardando || (destino || null) === (r?.user_id ?? null)} onClick={() => void guardar()}>
+                    {guardando ? 'Guardando…' : 'Guardar'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )
+      })}
+      {!proyecto.responsable_id && <span className="sec chico">Primero asigna el responsable de la cuenta.</span>}
+    </section>
   )
 }

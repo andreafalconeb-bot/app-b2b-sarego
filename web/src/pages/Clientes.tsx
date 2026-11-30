@@ -4,7 +4,8 @@ import { supabase, ok } from '../lib/supabase'
 import { leerConCache } from '../lib/offline'
 import { usePermisos, useSesion } from '../lib/sesion'
 import type { Proyecto } from '../lib/tipos'
-import { SEGMENTOS, etiqueta } from '../lib/catalogos'
+import { ROLES_DE_CUENTA } from '../lib/tipos'
+import { LINEAS_EQUIPO, SEGMENTOS, etiqueta } from '../lib/catalogos'
 import { fecha, hoyISO, sumarDias } from '../lib/formato'
 import { ordenZona, zonaDe } from '../lib/zonas'
 import { AvisoCache, Cargando, Campo, ErrorMsg, Pill, Selector, Vacio, useCarga } from '../components/ui'
@@ -45,7 +46,8 @@ export default function Clientes() {
   const filtrados = clientes.filter((x) => {
     const t = texto.trim().toLowerCase()
     if (t && !`${x.razon_social} ${x.nombre_comercial ?? ''} ${x.rif ?? ''} ${x.codigo} ${x.codigo_erp ?? ''}`.toLowerCase().includes(t)) return false
-    if (responsable === 'sin' ? !!x.responsable_id : responsable && x.responsable_id !== responsable) return false
+    // Responsable de la cuenta o de una de sus líneas
+    if (responsable === 'sin' ? !!x.responsable_id : responsable && !(x.equipo_ids ?? [x.responsable_id]).includes(responsable)) return false
     if (zona && zonaPorId.get(x.id) !== zona) return false
     const pr = proximo(x)
     if (agenda === 'vencidos' && !(pr && pr < hoy)) return false
@@ -55,7 +57,7 @@ export default function Clientes() {
 
   const vencidos = clientes.filter((x) => (proximo(x) ?? '9999') < hoy).length
   const semana = clientes.filter((x) => (proximo(x) ?? '9999') <= enSemana).length
-  const ingenieros = usuarios.filter((u) => u.rol === 'ingeniero')
+  const ingenieros = usuarios.filter((u) => ROLES_DE_CUENTA.includes(u.rol))
 
   const celdaFecha = (f: string | null) =>
     !f ? <span className="sec">—</span> : f < hoy ? <Pill tono="critico">{fecha(f)}</Pill> : f <= enSemana ? <Pill tono="alerta">{fecha(f)}</Pill> : fecha(f)
@@ -128,7 +130,12 @@ export default function Clientes() {
                     </td>
                     <td className="mono">{x.codigo_erp ?? '—'}</td>
                     <td className="chico">{zonaPorId.get(x.id)}</td>
-                    <td>{x.responsable_nombre ?? <span className="sec">Sin asignar</span>}</td>
+                    <td>
+                      {x.responsable_nombre ?? <span className="sec">Sin asignar</span>}
+                      {(x.responsables_linea ?? []).map((l) => (
+                        <div key={l.linea} className="sec chico">{LINEAS_EQUIPO[l.linea]}: {l.nombre ?? '—'}</div>
+                      ))}
+                    </td>
                     <td className="num">{celdaFecha(x.proximo_contacto)}</td>
                     <td className="num">{celdaFecha(x.proxima_revision)}</td>
                     <td className="num">{fecha(x.ultima_gestion_at)}</td>

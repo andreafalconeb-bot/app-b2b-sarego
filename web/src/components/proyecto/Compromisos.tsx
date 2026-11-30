@@ -4,7 +4,7 @@ import { supabase, ok } from '../../lib/supabase'
 import { ejecutar, leerConCache } from '../../lib/offline'
 import { nombreDe, useSesion } from '../../lib/sesion'
 import type { Compromiso } from '../../lib/tipos'
-import { PARTE_COMPROMISO } from '../../lib/catalogos'
+import { LINEAS_EQUIPO, PARTE_COMPROMISO } from '../../lib/catalogos'
 import { fecha, hoyISO, sumarDias } from '../../lib/formato'
 import { AvisoCache, Campo, Cargando, ErrorMsg, Pill, Selector, Vacio, mensajeError, useCarga } from '../ui'
 import type { PropsPestana } from '../../pages/Proyecto'
@@ -57,6 +57,7 @@ export default function Compromisos({ proyecto, puedeEditar, recargarProyecto }:
                     <tr key={c.id}>
                       <td>
                         {c.descripcion}
+                        {c.linea && <Pill>{LINEAS_EQUIPO[c.linea]}</Pill>}
                         {c.automatico && <div className="sec chico">Creado por la app{c.muestra_id && <> · <Link to={'/muestra/' + c.muestra_id}>ver muestra</Link></>}</div>}
                       </td>
                       <td className="chico">{PARTE_COMPROMISO[c.parte]}</td>

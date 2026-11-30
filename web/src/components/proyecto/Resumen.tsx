@@ -275,7 +275,7 @@ function CambioEtapa({ abierto, proyecto, onCerrar, onHecho }: { abierto: boolea
         ))}
       </div>
       {sinIngeniero && (
-        <div className="aviso alerta">Esta etapa es del ingeniero y el proyecto todavía no tiene uno. Asígnalo en la pestaña "Responsable y equipo".</div>
+        <div className="aviso alerta">Esta etapa necesita un responsable de la cuenta y todavía no tiene uno. Asígnalo en la pestaña "Equipo de la cuenta".</div>
       )}
       {etapa === 'perdido' && (
         <>

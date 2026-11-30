@@ -4,7 +4,7 @@ import { supabase, ok } from '../lib/supabase'
 import { leerConCache } from '../lib/offline'
 import { usePermisos, useSesion } from '../lib/sesion'
 import type { Proyecto } from '../lib/tipos'
-import { SEGMENTOS, SUCURSALES, LINEAS, etiqueta } from '../lib/catalogos'
+import { SEGMENTOS, SUCURSALES, LINEAS, LINEAS_EQUIPO, etiqueta } from '../lib/catalogos'
 import { correoExpediente } from '../lib/formato'
 import { AvisoCache, Cargando, ErrorMsg, Pill, useCarga } from '../components/ui'
 import Resumen from '../components/proyecto/Resumen'
@@ -41,7 +41,7 @@ const PESTANAS = [
   ['equipos', 'Equipos y muestras'],
   ['cotizaciones', 'Cotizaciones'],
   ['pilotos', 'Pilotos y mediciones'],
-  ['equipo', 'Responsable y equipo'],
+  ['equipo', 'Equipo de la cuenta'],
 ] as const
 
 export default function ProyectoPagina() {
@@ -81,7 +81,7 @@ export default function ProyectoPagina() {
   const soyMiembro = miembros.find((m) => m.user_id === yo?.id)
   const puedeEditar =
     !p.soloLectura &&
-    (p.gestion || p.laboratorio || proyecto.responsable_id === yo?.id || soyMiembro?.rol_en_proyecto === 'colaborador')
+    (p.gestion || p.laboratorio || (proyecto.equipo_ids ?? []).includes(yo?.id ?? '') || proyecto.responsable_id === yo?.id || soyMiembro?.rol_en_proyecto === 'colaborador')
 
   const etapasFlujo = etapas.filter((e) => e.fase !== 'cierre')
   const idxActual = etapasFlujo.findIndex((e) => e.codigo === proyecto.etapa)
@@ -121,8 +121,13 @@ export default function ProyectoPagina() {
           </div>
           <div className="pila" style={{ alignItems: 'flex-end' }}>
             <span className="chico">
-              Responsable: <b>{proyecto.responsable_nombre ?? 'Oficina de prospectación'}</b>
+              Responsable de la cuenta: <b>{proyecto.responsable_nombre ?? 'Oficina de prospectación'}</b>
             </span>
+            {(proyecto.responsables_linea ?? []).map((l) => (
+              <span key={l.linea} className="chico sec">
+                {LINEAS_EQUIPO[l.linea]}: <b>{l.nombre ?? '—'}</b>
+              </span>
+            ))}
             {!proyecto.cliente_activo_at && puedeEditar && (
               <button className="chico" onClick={() => setActivar(true)}>Activar como cliente</button>
             )}

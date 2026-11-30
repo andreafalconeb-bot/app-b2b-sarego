@@ -6,6 +6,8 @@ export const ROLES: Mapa = {
   gerente: 'Gerente B2B',
   oficina: 'Oficina de prospectación',
   ingeniero: 'Ingeniero',
+  ingeniero_jefe: 'Ingeniero en jefe',
+  vendedor: 'Vendedor',
   laboratorio: 'Coordinación de muestras',
   credito: 'Crédito y cobranza',
   gerencia_general: 'Gerencia general',
@@ -27,6 +29,11 @@ export const SEGMENTOS: Mapa = {
 }
 
 export const LINEAS: Mapa = { lubricantes: 'Lubricantes', grasas: 'Grasas', neumaticos: 'Neumáticos' }
+
+// Líneas con responsable propio en el equipo de la cuenta (Andrea,
+// 30/nov/2026): lubricantes y grasas van siempre juntos; neumáticos
+// puede tener un experto aparte (migración 0146).
+export const LINEAS_EQUIPO: Mapa = { lubricantes: 'Lubricantes y grasas', neumaticos: 'Neumáticos' }
 
 export const FUENTES: Mapa = {
   google_places: 'Google Maps',

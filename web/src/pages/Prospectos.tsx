@@ -4,6 +4,7 @@ import { supabase, ok } from '../lib/supabase'
 import { leerConCache } from '../lib/offline'
 import { usePermisos, useSesion } from '../lib/sesion'
 import type { Proyecto } from '../lib/tipos'
+import { ROLES_DE_CUENTA } from '../lib/tipos'
 import { FUENTES, LINEAS, SEGMENTOS, SUCURSALES, etiqueta } from '../lib/catalogos'
 import { diasDesde, fecha } from '../lib/formato'
 import { COSTO_APROX, PRIORIDAD_IA, PideClaude, gastoDelMes, investigar, sinHallazgo, usd } from '../lib/ia'
@@ -54,7 +55,7 @@ export default function Prospectos() {
   }, [proyectos, zonaPorId, texto, responsable, segmento, zona, soloAlertas, prioridadIA])
 
   const columnas = etapas.filter((e) => verCerrados || e.fase !== 'cierre')
-  const ingenieros = usuarios.filter((u) => u.rol === 'ingeniero')
+  const ingenieros = usuarios.filter((u) => ROLES_DE_CUENTA.includes(u.rol))
   const puedeCrear = p.gestion || p.ingeniero
 
   return (

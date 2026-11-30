@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase, ok } from '../lib/supabase'
 import { usePermisos, useSesion } from '../lib/sesion'
 import type { Etapa, Parametro, Rol, UsuarioB2B } from '../lib/tipos'
+import { ROLES_DE_CUENTA } from '../lib/tipos'
 import { COMPONENTES, ROLES, SEGMENTOS, SUCURSALES, TIPOS_EQUIPO, etiqueta } from '../lib/catalogos'
 import { Campo, Cargando, ErrorMsg, Modal, Pill, Selector, Vacio, mensajeError, useCarga } from '../components/ui'
 import type { Limite } from '../lib/semaforo'
@@ -153,7 +154,7 @@ function EditarPersona({ u, onCerrar, onHecho }: { u: (Partial<UsuarioB2B> & { n
           </select>
         </Campo>
       )}
-      {f.rol === 'ingeniero' && (
+      {ROLES_DE_CUENTA.includes(f.rol as Rol) && f.rol !== 'gerente' && (
         <>
           <div className="pila">
             <span className="sec chico">Especialidades (para sugerir asignaciones)</span>

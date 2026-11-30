@@ -1,4 +1,16 @@
-export type Rol = 'gerente' | 'oficina' | 'ingeniero' | 'laboratorio' | 'credito' | 'gerencia_general' | 'cliente'
+export type Rol = 'gerente' | 'oficina' | 'ingeniero' | 'ingeniero_jefe' | 'vendedor' | 'laboratorio' | 'credito' | 'gerencia_general' | 'cliente'
+
+/** Roles que pueden ser responsables de una cuenta o de una línea (migración 0146). */
+export const ROLES_DE_CUENTA: Rol[] = ['ingeniero', 'ingeniero_jefe', 'vendedor', 'gerente']
+
+export type LineaEquipo = 'lubricantes' | 'neumaticos'
+
+export interface ResponsableLinea {
+  linea: LineaEquipo
+  user_id: string
+  nombre: string | null
+  desde: string
+}
 
 export interface UsuarioB2B {
   user_id: string
@@ -76,6 +88,8 @@ export interface Proyecto {
   dias_revision: number
   proximo_contacto: string | null
   proxima_revision: string | null
+  responsables_linea: ResponsableLinea[]
+  equipo_ids: string[]
   // Composición de la flota: {tipo de equipo: cantidad} (migración 0124)
   flota: Record<string, number>
   semilla: Semilla | null
@@ -129,6 +143,7 @@ export interface Compromiso {
   muestra_id: string | null
   automatico: boolean
   agenda: 'contacto' | 'revision' | null
+  linea: LineaEquipo | null
   recordar_whatsapp: boolean
   recordar_calendar: boolean
 }

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase, ok } from '../../lib/supabase'
 import { usePermisos } from '../../lib/sesion'
 import { dinero, fecha, fechaHora, numero } from '../../lib/formato'
-import type { Proyecto } from '../../lib/tipos'
+import type { LineaEquipo, Proyecto } from '../../lib/tipos'
+import { LINEAS_EQUIPO } from '../../lib/catalogos'
 import type { PropsPestana } from '../../pages/Proyecto'
 import { Campo, Cargando, ErrorMsg, Modal, Pill, Vacio, mensajeError, useCarga } from '../ui'
 
@@ -37,6 +38,7 @@ interface ResumenErp {
   vendedor_erp: { codigo: string; nombre: string; telefono: string | null } | null
   asesor_retail: { nombre: string | null; frecuencia_visita_dias: number | null } | null
   compras: { ultima: string | null; monto_90d: number; monto_12m: number; por_mes: { mes: string; monto: number }[] } | null
+  por_linea?: Partial<Record<LineaEquipo, { ultima: string | null; monto_90d: number; monto_90d_anterior: number; monto_12m: number }>>
   cartera: { documentos: number; saldo: number; vencido: number; por_vencer: number; max_dias_mora: number } | null
   ultimo_cobro: { fecha: string; monto: number; moneda: string | null } | null
   flota: {
@@ -254,6 +256,7 @@ export default function ClientePestana({ proyecto, puedeEditar, recargarProyecto
               <Dato t="Última compra" v={fecha(r.compras?.ultima)} />
             </div>
             <BarrasMes datos={r.compras?.por_mes ?? []} />
+            <ComprasPorLinea proyecto={proyecto} porLinea={r.por_linea ?? {}} />
           </div>
           <div className="tarjeta">
             <h2>Cartera y cobros</h2>
@@ -360,7 +363,7 @@ function Agenda({ proyecto, puedeEditar, recargarProyecto }: PropsPestana) {
     <div className="tarjeta">
       <h2>Agenda de contacto</h2>
       <p className="sec chico">
-        Automática: queda como compromiso del responsable. Cada gestión que registras corre el próximo contacto; al cumplir uno, sale el siguiente.
+        Automática: cada persona del equipo (el responsable de la cuenta y, si los hay, los de cada línea) tiene su contacto como compromiso. La gestión que registras corre el tuyo; al cumplir uno, sale el siguiente. La revisión de resultados es del responsable de la cuenta.
       </p>
       <dl className="datos">
         <dt>Próximo contacto</dt><dd>{proxima(proyecto.proximo_contacto)}</dd>
@@ -406,5 +409,48 @@ function QuitarActivacion({ proyecto, abierto, onCerrar, onListo }: { proyecto: 
       <Campo etiqueta="Motivo *"><input id="qa-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Código equivocado, no era cliente…" /></Campo>
       <ErrorMsg error={error} />
     </Modal>
+  )
+}
+
+/**
+ * Compras por línea del equipo (0146): cuánto compra de cada una, si cae
+ * frente a los 90 días anteriores y quién la lleva. Una línea que no
+ * compra es la oportunidad más fácil: el cliente ya confía en SAREGO.
+ */
+function ComprasPorLinea({ proyecto, porLinea }: { proyecto: Proyecto; porLinea: NonNullable<ResumenErp['por_linea']> }) {
+  return (
+    <div className="pila" style={{ marginTop: 12 }}>
+      <h3 style={{ margin: 0 }}>Por línea</h3>
+      {(Object.keys(LINEAS_EQUIPO) as LineaEquipo[]).map((l) => {
+        const x = porLinea[l]
+        const m12 = x?.monto_12m ?? 0
+        const m90 = x?.monto_90d ?? 0
+        const ant = x?.monto_90d_anterior ?? 0
+        const cambio = ant > 0 ? Math.round(((m90 - ant) / ant) * 100) : null
+        const quien = proyecto.responsables_linea?.find((r) => r.linea === l)?.nombre ?? proyecto.responsable_nombre ?? 'Sin responsable'
+        return (
+          <div key={l} className="fila-entre" style={{ alignItems: 'flex-start' }}>
+            <div className="min0">
+              <b>{LINEAS_EQUIPO[l]}</b>
+              <div className="sec chico">La lleva: {quien}</div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              {m12 <= 0 ? (
+                <Pill tono="acento">No la compra: oportunidad</Pill>
+              ) : (
+                <>
+                  <div className="num">{dinero(m90)} <span className="sec chico">en 90 días</span></div>
+                  <div className="sec chico">
+                    {dinero(m12)} en 12 meses · última {fecha(x?.ultima)}
+                  </div>
+                  {cambio !== null && cambio <= -30 && <Pill tono="critico">Cae {Math.abs(cambio)} % vs. los 90 días anteriores</Pill>}
+                  {cambio !== null && cambio >= 30 && <Pill tono="ok">Sube {cambio} %</Pill>}
+                </>
+              )}
+            </div>
+          </div>
+        )
+      })}
+    </div>
   )
 }

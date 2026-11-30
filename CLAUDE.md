@@ -27,6 +27,17 @@
   SAREGO, la use o no. Conviven con el vendedor retail: aquí se leen sus
   compras, cartera y cobros del ERP en solo lectura. Sin visitas de ruta:
   son ventas por proyecto. Lista en `/clientes`.
+- Equipo de la cuenta (Andrea, 30/nov/2026; migraciones 0145 y 0146):
+  siempre hay un responsable de la cuenta (`responsable_id`): ingeniero,
+  ingeniero en jefe o vendedor (roles `ingeniero_jefe` y `vendedor`); lo
+  define la gerencia. Lubricantes y grasas van siempre juntos; neumáticos
+  puede tener un experto: `b2b_responsables_linea` (`lubricantes` /
+  `neumaticos`), lo asigna la gestión con `b2b_asignar_linea`. Sin fila,
+  la línea la lleva el responsable de la cuenta. Cada uno tiene su
+  contacto en la agenda; la revisión es del responsable de la cuenta. El
+  ingeniero en jefe ve todo. Comisión: sin esquema todavía; la ingeniería
+  suele ser complementaria y no cobra, salvo que sea el vendedor
+  principal. La app no calcula comisiones.
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app: abrir el PR, unirlo a `main` cuando `tsc`, las

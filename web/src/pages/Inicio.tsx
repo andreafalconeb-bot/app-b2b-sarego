@@ -65,7 +65,7 @@ export default function Inicio() {
   const d = datos.datos
 
   const activos = d.proyectos.filter((x) => x.etapa !== 'mas_adelante')
-  const mios = p.leeTodo ? activos : activos.filter((x) => x.responsable_id === yo?.id || !p.ingeniero)
+  const mios = p.leeTodo ? activos : activos.filter((x) => (x.equipo_ids ?? [x.responsable_id]).includes(yo?.id ?? '') || !p.ingeniero)
   const estancados = mios.filter((x) => x.estancado)
   const sinAsignar = activos.filter((x) => !x.responsable_id)
   const conAlerta = mios.filter((x) => x.estancado || x.compromisos_vencidos > 0 || x.muestras_criticas_abiertas > 0)
@@ -88,8 +88,8 @@ export default function Inicio() {
   const porPersona = new Map<string, number>()
   for (const a of d.actividades) if (a.autor_id) porPersona.set(a.autor_id, (porPersona.get(a.autor_id) ?? 0) + 1)
   const ranking = usuarios
-    .filter((u) => ['ingeniero', 'oficina'].includes(u.rol) && u.activo)
-    .map((u) => ({ u, n: porPersona.get(u.user_id) ?? 0, activos: activos.filter((x) => x.responsable_id === u.user_id).length }))
+    .filter((u) => ['ingeniero', 'ingeniero_jefe', 'vendedor', 'oficina'].includes(u.rol) && u.activo)
+    .map((u) => ({ u, n: porPersona.get(u.user_id) ?? 0, activos: activos.filter((x) => (x.equipo_ids ?? [x.responsable_id]).includes(u.user_id)).length }))
     .sort((a, b) => b.n - a.n)
 
   return (
@@ -108,7 +108,7 @@ export default function Inicio() {
         <Metrica v={estancados.length} t="Estancados (sin gestión a tiempo)" tono={estancados.length ? 'alerta' : undefined} a="/prospectos" />
         <Metrica v={vencidos.length} t="Compromisos vencidos" tono={vencidos.length ? 'alerta' : undefined} />
         <Metrica v={criticas} t="Muestras críticas sin comunicar" tono={criticas ? 'critico' : undefined} a="/muestras" />
-        {p.gestion && <Metrica v={sinAsignar.length} t="En la oficina (sin ingeniero)" a="/prospectos" />}
+        {p.gestion && <Metrica v={sinAsignar.length} t="En la oficina (sin responsable)" a="/prospectos" />}
         {p.gestion && <Metrica v={d.traspasos.length} t="Traspasos por aprobar" tono={d.traspasos.length ? 'alerta' : undefined} />}
         {(p.laboratorio || p.gestion || p.ingeniero) && <Metrica v={porInterpretar} t="Muestras por interpretar" a="/muestras" />}
       </div>

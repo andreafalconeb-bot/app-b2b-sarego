@@ -56,7 +56,7 @@ export default function Kits() {
     }
   }
 
-  const ingenieros = usuarios.filter((u) => u.activo && ['ingeniero', 'laboratorio', 'gerente'].includes(u.rol))
+  const ingenieros = usuarios.filter((u) => u.activo && ['ingeniero', 'ingeniero_jefe', 'laboratorio', 'gerente'].includes(u.rol))
   const lista = kits.filter((k) => !filtro || k.estado === filtro)
 
   return (

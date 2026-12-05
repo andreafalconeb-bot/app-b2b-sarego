@@ -1,4 +1,4 @@
-export type Rol = 'gerente' | 'oficina' | 'ingeniero' | 'ingeniero_jefe' | 'vendedor' | 'laboratorio' | 'credito' | 'gerencia_general' | 'cliente'
+export type Rol = 'gerente' | 'oficina' | 'ingeniero' | 'ingeniero_jefe' | 'vendedor' | 'laboratorio' | 'credito' | 'marketing' | 'gerencia_general' | 'cliente'
 
 /** Roles que pueden ser responsables de una cuenta o de una línea (migración 0146). */
 export const ROLES_DE_CUENTA: Rol[] = ['ingeniero', 'ingeniero_jefe', 'vendedor', 'gerente']

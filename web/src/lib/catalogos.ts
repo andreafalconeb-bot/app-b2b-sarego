@@ -3,13 +3,15 @@
 type Mapa = Record<string, string>
 
 export const ROLES: Mapa = {
-  gerente: 'Gerente B2B',
-  oficina: 'Oficina de prospectación',
-  ingeniero: 'Ingeniero',
-  ingeniero_jefe: 'Ingeniero en jefe',
+  // Nombres de Andrea (5/dic/2026); el código del rol no cambia.
+  gerente: 'Administrador',
+  ingeniero_jefe: 'Jefe de ingeniería',
+  ingeniero: 'Ingeniero de proyecto',
   vendedor: 'Vendedor',
-  laboratorio: 'Coordinación de muestras',
+  oficina: 'Prospectador',
+  marketing: 'Marketing',
   credito: 'Crédito y cobranza',
+  laboratorio: 'Coordinación de muestras',
   gerencia_general: 'Gerencia general',
   cliente: 'Cliente (portal)',
 }

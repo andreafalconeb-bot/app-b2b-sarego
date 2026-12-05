@@ -3,6 +3,7 @@ import { useSesion } from './lib/sesion'
 import { configFaltante } from './lib/supabase'
 import Layout from './components/Layout'
 import Login from './pages/Login'
+import CambiarClave from './pages/CambiarClave'
 import Inicio from './pages/Inicio'
 import Clientes from './pages/Clientes'
 import Prospectos from './pages/Prospectos'
@@ -28,12 +29,13 @@ export default function App() {
   }
   if (cargando) return <Cargando />
   if (!session) return <Login />
+  if (yo?.debeCambiarClave) return <CambiarClave />
   if (!yo?.rol && !yo?.esAdmin) {
     return (
       <div className="contenido" style={{ maxWidth: 520 }}>
         <div className="tarjeta pila">
           <h1>Sin acceso a la app B2B</h1>
-          <p className="sec">Tu cuenta ({session.user.email}) existe, pero todavía no tiene un rol B2B. Pídele al gerente B2B que te dé acceso desde la sección Equipo.</p>
+          <p className="sec">Tu cuenta ({session.user.email}) existe, pero todavía no tiene un rol B2B. Pídele al Administrador de la B2B que te asigne tu rol desde la sección Equipo.</p>
           <div><button onClick={() => void salir()}>Salir</button></div>
         </div>
       </div>

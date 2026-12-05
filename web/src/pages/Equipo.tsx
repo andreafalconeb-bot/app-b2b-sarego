@@ -10,7 +10,7 @@ import type { Limite } from '../lib/semaforo'
 export default function Equipo() {
   const p = usePermisos()
   const [pestana, setPestana] = useState<'personas' | 'etapas' | 'limites' | 'config'>('personas')
-  if (!p.gerente) return <div className="aviso">Solo el gerente B2B administra el equipo.</div>
+  if (!p.gerente) return <div className="aviso">Solo el Administrador de la B2B administra el equipo.</div>
   return (
     <>
       <div className="titulo-pagina">
@@ -75,9 +75,11 @@ function Personas() {
           </table>
         )}
       </section>
+      <div className="pila">
+      <CrearCuenta onHecho={async () => { await recargar(); await recargarSesion() }} />
       <section className="tarjeta pila">
         <h2>Dar acceso B2B</h2>
-        <p className="sec chico" style={{ margin: 0 }}>La persona ya debe tener cuenta en la app retail. Entra con el mismo usuario y contraseña.</p>
+        <p className="sec chico" style={{ margin: 0 }}>Para quien ya tiene cuenta en la app retail. Entra con el mismo usuario y contraseña.</p>
         <Campo etiqueta="Buscar por nombre"><input value={q} onChange={(e) => void buscar(e.target.value)} /></Campo>
         {resultados.map((r) => (
           <div key={r.user_id} className="fila-entre">
@@ -86,6 +88,7 @@ function Personas() {
           </div>
         ))}
       </section>
+      </div>
       <EditarPersona
         u={editando}
         onCerrar={() => setEditando(null)}
@@ -97,6 +100,64 @@ function Personas() {
         }}
       />
     </div>
+  )
+}
+
+interface ResultadoCuenta {
+  ok: boolean
+  estado: 'nueva' | 'convertida' | 'existente'
+  claveNueva: boolean
+  claveProvisional: string | null
+  emailEnviado: boolean
+  emailError: string | null
+}
+
+/** Crea la cuenta (o convierte la de un cliente de Flota) con la Edge Function b2b-crear-usuario. */
+function CrearCuenta({ onHecho }: { onHecho: () => Promise<void> }) {
+  const vacio = { nombre: '', email: '', rol: '', sucursal: '', reenviarClave: false }
+  const [f, setF] = useState(vacio)
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const crear = async () => {
+    setError(null)
+    setMsg(null)
+    if (!f.nombre.trim() || !f.email.trim()) return setError('Pon el nombre y el correo.')
+    setEnviando(true)
+    const { data, error } = await supabase.functions.invoke('b2b-crear-usuario', {
+      body: { nombre: f.nombre.trim(), email: f.email.trim(), rol: f.rol || null, sucursal: f.sucursal || null, reenviarClave: f.reenviarClave },
+    })
+    setEnviando(false)
+    if (error) {
+      const cuerpo = await (error as { context?: Response }).context?.json?.().catch(() => null)
+      return setError(cuerpo?.error ?? error.message)
+    }
+    const r = data as ResultadoCuenta
+    const que = r.estado === 'nueva' ? 'Cuenta creada' : r.estado === 'convertida' ? 'La cuenta de Flota pasó a ser del personal de SAREGO' : 'La cuenta ya existía'
+    const correo = r.emailEnviado
+      ? 'Le llegó un correo con el enlace' + (r.claveNueva ? ' y su clave provisional.' : '.')
+      : `El correo no salió (${r.emailError}).` + (r.claveProvisional ? ` Dale tú esta clave provisional: ${r.claveProvisional}` : '')
+    setMsg(`${que}. ${correo}`)
+    setF(vacio)
+    await onHecho()
+  }
+  return (
+    <section className="tarjeta pila">
+      <h2>Crear cuenta</h2>
+      <p className="sec chico" style={{ margin: 0 }}>
+        Para alguien del personal que no tiene cuenta, o que solo la tiene como cliente de Flota. Recibe por correo una clave provisional y la cambia al entrar. En la app retail no ve clientes ni visitas.
+      </p>
+      <Campo etiqueta="Nombre y apellido"><input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></Campo>
+      <Campo etiqueta="Correo"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Campo>
+      <Campo etiqueta="Rol"><Selector valor={f.rol} onCambio={(v) => setF({ ...f, rol: v })} opciones={Object.fromEntries(Object.entries(ROLES).filter(([k]) => k !== 'cliente'))} vacio="Lo asigno después" /></Campo>
+      {f.rol && <Campo etiqueta="Sucursal"><Selector valor={f.sucursal} onCambio={(v) => setF({ ...f, sucursal: v })} opciones={SUCURSALES} vacio="Caracas" /></Campo>}
+      <label className="check chico">
+        <input type="checkbox" checked={f.reenviarClave} onChange={(e) => setF({ ...f, reenviarClave: e.target.checked })} /> Si ya tiene cuenta, mandarle una clave provisional nueva
+      </label>
+      <ErrorMsg error={error} />
+      {msg && <div className="aviso">{msg}</div>}
+      <div><button className="primario" disabled={enviando} onClick={() => void crear()}>{enviando ? 'Creando…' : 'Crear cuenta'}</button></div>
+    </section>
   )
 }
 

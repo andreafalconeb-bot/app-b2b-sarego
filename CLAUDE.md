@@ -45,3 +45,13 @@
   verde y avisarle qué se publicó. Si el cambio necesita una migración en
   `app-retail-lubricantes`, se une primero esa (y se espera su workflow)
   y después la de aquí.
+- Roles y cuentas (Andrea, 5/dic/2026; migración 0151 del repo retail):
+  en pantalla los roles se llaman Administrador (`gerente`), Jefe de
+  ingeniería, Ingeniero de proyecto, Vendedor, Prospectador (`oficina`),
+  Marketing (lee todo y no edita) y Crédito y cobranza; siguen
+  laboratorio y gerencia general. La cuenta se crea desde Equipo →
+  "Crear cuenta" (Edge Function `b2b-crear-usuario` del repo retail):
+  clave provisional por correo, que la app obliga a cambiar
+  (`CambiarClave.tsx`). En la retail queda como asesor sin código de
+  vendedor (no ve clientes ni visitas). Si era cliente de Flota, pasa a
+  personal de SAREGO y sigue en su empresa de Flota.

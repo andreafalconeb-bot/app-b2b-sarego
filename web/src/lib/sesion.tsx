@@ -7,7 +7,7 @@ import { leerConCache } from './offline'
 interface Sesion {
   cargando: boolean
   session: Session | null
-  yo: { id: string; nombre: string; rol: Rol | null; esAdmin: boolean } | null
+  yo: { id: string; nombre: string; rol: Rol | null; esAdmin: boolean; debeCambiarClave: boolean } | null
   usuarios: UsuarioB2B[]
   etapas: Etapa[]
   recargar: () => Promise<void>
@@ -32,7 +32,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     try {
       const { datos } = await leerConCache('perfil:' + s.user.id, async () => {
         const [perfil, b2b, us, et] = await Promise.all([
-          supabase.from('profiles').select('nombre_completo, role').eq('id', s.user.id).maybeSingle(),
+          supabase.from('profiles').select('nombre_completo, role, debe_cambiar_password').eq('id', s.user.id).maybeSingle(),
           supabase.from('b2b_usuarios').select('rol, activo').eq('user_id', s.user.id).maybeSingle(),
           supabase.rpc('b2b_listar_usuarios'),
           supabase.from('b2b_etapas').select('*').eq('activa', true).order('orden'),
@@ -46,11 +46,12 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
         nombre: (datos.perfil?.nombre_completo as string | undefined) ?? s.user.email ?? '',
         rol: datos.b2b?.activo ? (datos.b2b.rol as Rol) : null,
         esAdmin: role === 'admin' || role === 'admin_oficina_principal',
+        debeCambiarClave: Boolean(datos.perfil?.debe_cambiar_password),
       })
       setUsuarios(datos.usuarios as UsuarioB2B[])
       setEtapas(datos.etapas as Etapa[])
     } catch {
-      setYo({ id: s.user.id, nombre: s.user.email ?? '', rol: null, esAdmin: false })
+      setYo({ id: s.user.id, nombre: s.user.email ?? '', rol: null, esAdmin: false, debeCambiarClave: false })
     } finally {
       setCargando(false)
     }
@@ -99,8 +100,8 @@ export function usePermisos() {
     // Lleva cuentas propias: ingeniero, ingeniero en jefe o vendedor (0146)
     ingeniero: rol === 'ingeniero' || rol === 'ingeniero_jefe' || rol === 'vendedor',
     laboratorio: rol === 'laboratorio',
-    leeTodo: admin || ['gerente', 'oficina', 'laboratorio', 'credito', 'gerencia_general', 'ingeniero_jefe'].includes(rol ?? ''),
-    soloLectura: rol === 'credito' || rol === 'gerencia_general',
+    leeTodo: admin || ['gerente', 'oficina', 'laboratorio', 'credito', 'gerencia_general', 'ingeniero_jefe', 'marketing'].includes(rol ?? ''),
+    soloLectura: rol === 'credito' || rol === 'gerencia_general' || rol === 'marketing',
   }
 }
 

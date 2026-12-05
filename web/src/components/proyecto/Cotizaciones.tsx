@@ -298,7 +298,7 @@ function DetalleCotizacion({ c, proyectoId, puedeEditar, onCerrar, onCambio }: {
       </div>
 
       {tieneDescuento && !c.aprobada_por && c.estado !== 'rechazada' && (
-        <div className="aviso alerta chico">Tiene descuento: antes de enviarla la debe aprobar el gerente B2B.</div>
+        <div className="aviso alerta chico">Tiene descuento: antes de enviarla la debe aprobar el Administrador de la B2B.</div>
       )}
 
       <div className="fila">

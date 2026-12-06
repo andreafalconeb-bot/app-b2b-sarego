@@ -99,7 +99,7 @@ export default function EquipoTrabajo({ proyecto, recargarProyecto, miembros }: 
         <section className="tarjeta pila">
           <h2>Responsable de la cuenta</h2>
           <p className="sec chico" style={{ margin: 0 }}>
-            Siempre hay uno: un ingeniero, el ingeniero en jefe o un vendedor. Lo define la gerencia. Responde por la relación con el cliente, los decisores y la revisión de resultados.
+            Siempre hay uno: un ingeniero de proyecto, el jefe de ingeniería o un asesor técnico. Lo define la gerencia. Responde por la relación con el cliente, los decisores y la revisión de resultados.
           </p>
           <div className="fila-entre">
             <b>{proyecto.responsable_nombre ?? 'Oficina de prospectación (sin responsable)'}</b>

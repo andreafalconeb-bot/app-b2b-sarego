@@ -90,6 +90,9 @@ export interface Proyecto {
   proxima_revision: string | null
   responsables_linea: ResponsableLinea[]
   equipo_ids: string[]
+  /** A cargo en la etapa de oficina (0152) */
+  prospectador_id: string | null
+  prospectador_nombre: string | null
   // Composición de la flota: {tipo de equipo: cantidad} (migración 0124)
   flota: Record<string, number>
   semilla: Semilla | null
@@ -114,6 +117,8 @@ export interface Actividad {
   proxima_gestion: string | null
   autor_id: string | null
   automatica: boolean
+  /** Quién la inició: SAREGO o el cliente (llamó, escribió o vino) — 0152 */
+  iniciativa: 'nuestra' | 'cliente'
   metadata: Record<string, unknown>
   pendiente?: boolean
 }
@@ -129,6 +134,10 @@ export interface Contacto {
   email: string | null
   linkedin: string | null
   notas: string | null
+  /** Los contactos no se borran: se dan de baja con motivo (0152) */
+  activo: boolean
+  baja_motivo: string | null
+  baja_at: string | null
 }
 
 export interface Compromiso {
@@ -146,6 +155,10 @@ export interface Compromiso {
   linea: LineaEquipo | null
   recordar_whatsapp: boolean
   recordar_calendar: boolean
+  /** Cancelar pide motivo y queda en la bitácora (0152) */
+  cancelado_motivo: string | null
+  cancelado_at: string | null
+  cancelado_por: string | null
 }
 
 export interface Documento {

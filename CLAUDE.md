@@ -56,3 +56,12 @@
   (`CambiarClave.tsx`). En la retail queda como asesor sin código de
   vendedor (no ve clientes ni visitas). Si era cliente de Flota, pasa a
   personal de SAREGO y sigue en su empresa de Flota.
+- La cuenta y su bitácora son de la empresa (Andrea, 6/dic/2026; migración
+  0152): nada se borra. Quien escribió una gestión, comentario o medición,
+  o subió un documento, lo corrige o quita dentro de 24 h. Contactos: "Ya
+  no trabaja ahí" con motivo (`Decisores.tsx`); compromisos: cancelar pide
+  motivo (`Compromisos.tsx`). Fuera de la oficina la cuenta exige
+  responsable (no se activa como cliente sin él); en la oficina hay un
+  prospectador a cargo (`ProspectadorACargo.tsx`). La gestión ve
+  "Seguimiento del equipo" en Inicio (`b2b_seguimiento_equipo`), con las
+  gestiones que inició el cliente (`iniciativa`).

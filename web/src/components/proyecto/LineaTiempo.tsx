@@ -5,7 +5,7 @@ import { nombreDe, useSesion } from '../../lib/sesion'
 import type { Actividad, Comentario, Contacto } from '../../lib/tipos'
 import { RESULTADOS, TIPOS_ACTIVIDAD, TIPOS_GESTION, etiqueta } from '../../lib/catalogos'
 import { fecha, fechaHora, hoyISO, sumarDias } from '../../lib/formato'
-import { AvisoCache, Campo, Cargando, ErrorMsg, Selector, Vacio, mensajeError, useCarga } from '../ui'
+import { AvisoCache, Campo, Cargando, ErrorMsg, Pill, Selector, Vacio, mensajeError, useCarga } from '../ui'
 import type { PropsPestana } from '../../pages/Proyecto'
 
 interface Correo {
@@ -77,7 +77,7 @@ export default function LineaTiempo({ proyecto, puedeEditar, recargarProyecto }:
         {cargando ? (
           <Cargando />
         ) : items.length === 0 ? (
-          <Vacio>Todavía no hay nada registrado. Cada intento cuenta: regístralo el mismo día.</Vacio>
+          <Vacio>Todavía no hay nada registrado. Cada intento cuenta: regístralo el mismo día. La bitácora es de SAREGO: no se borra.</Vacio>
         ) : (
           <ul className="linea">
             {items.map((i) =>
@@ -96,6 +96,8 @@ export default function LineaTiempo({ proyecto, puedeEditar, recargarProyecto }:
                       {i.a.automatica ? 'Automático' : nombreDe(usuarios, i.a.autor_id)}
                       {i.a.contacto_id && ' · con ' + (contactos.find((c) => c.id === i.a.contacto_id)?.nombre ?? 'contacto')}
                       {i.a.proxima_gestion && ' · próxima: ' + fecha(i.a.proxima_gestion)}
+                      {i.a.iniciativa === 'cliente' && <> · <Pill>La inició el cliente</Pill></>}
+                      {Boolean(i.a.metadata?.corregida_at) && ' · corregida'}
                     </div>
                     {i.a.descripcion && <p>{i.a.descripcion}</p>}
                   </div>
@@ -141,7 +143,7 @@ export default function LineaTiempo({ proyecto, puedeEditar, recargarProyecto }:
         {puedeEditar && (
           <NuevaGestion
             proyectoId={proyecto.id}
-            contactos={contactos}
+            contactos={contactos.filter((c) => c.activo !== false)}
             onHecho={async () => {
               await recargar()
               await recargarProyecto()
@@ -156,6 +158,7 @@ export default function LineaTiempo({ proyecto, puedeEditar, recargarProyecto }:
 
 function NuevaGestion({ proyectoId, contactos, onHecho }: { proyectoId: string; contactos: Contacto[]; onHecho: () => Promise<void> }) {
   const [tipo, setTipo] = useState<string>('llamada')
+  const [delCliente, setDelCliente] = useState(false)
   const [resultado, setResultado] = useState('')
   const [contacto, setContacto] = useState('')
   const [descripcion, setDescripcion] = useState('')
@@ -196,12 +199,14 @@ function NuevaGestion({ proyectoId, contactos, onHecho }: { proyectoId: string; 
             proxima_gestion: proxima,
             lat: gps?.lat ?? null,
             lng: gps?.lng ?? null,
+            iniciativa: delCliente ? 'cliente' : 'nuestra',
           },
         },
         `Gestión (${TIPOS_ACTIVIDAD[tipo]})`,
       )
       setDescripcion('')
       setResultado('')
+      setDelCliente(false)
       setGps(null)
       setMsg(r.encolada ? 'Sin señal: la gestión se guardó en el teléfono y se enviará sola.' : 'Gestión registrada.')
       if (!r.encolada) await onHecho()
@@ -231,6 +236,9 @@ function NuevaGestion({ proyectoId, contactos, onHecho }: { proyectoId: string; 
           <input id="g-proxima" type="date" value={proxima} onChange={(e) => setProxima(e.target.value)} />
         </Campo>
       </div>
+      <label className="check">
+        <input type="checkbox" checked={delCliente} onChange={(e) => setDelCliente(e.target.checked)} /> La inició el cliente (llamó, escribió o vino)
+      </label>
       <Campo etiqueta="Qué pasó y qué sigue">
         <textarea id="g-desc" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
       </Campo>

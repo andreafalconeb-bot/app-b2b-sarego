@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, ok } from '../lib/supabase'
 import { leerConCache } from '../lib/offline'
 import { usePermisos, useSesion } from '../lib/sesion'
+import ProspectadorACargo from '../components/proyecto/ProspectadorACargo'
 import type { Proyecto } from '../lib/tipos'
 import { SEGMENTOS, SUCURSALES, LINEAS, LINEAS_EQUIPO, etiqueta } from '../lib/catalogos'
 import { correoExpediente } from '../lib/formato'
@@ -123,13 +124,17 @@ export default function ProyectoPagina() {
             <span className="chico">
               Responsable de la cuenta: <b>{proyecto.responsable_nombre ?? 'Oficina de prospectación'}</b>
             </span>
+            {proyecto.etapa_fase === 'oficina' && <ProspectadorACargo proyecto={proyecto} puedeCambiar={p.gestion} onHecho={recargar} />}
             {(proyecto.responsables_linea ?? []).map((l) => (
               <span key={l.linea} className="chico sec">
                 {LINEAS_EQUIPO[l.linea]}: <b>{l.nombre ?? '—'}</b>
               </span>
             ))}
-            {!proyecto.cliente_activo_at && puedeEditar && (
+            {!proyecto.cliente_activo_at && puedeEditar && proyecto.responsable_id && (
               <button className="chico" onClick={() => setActivar(true)}>Activar como cliente</button>
+            )}
+            {!proyecto.cliente_activo_at && puedeEditar && !proyecto.responsable_id && (
+              <span className="chico sec">Para activarlo como cliente, primero asígnale un responsable en Equipo de la cuenta.</span>
             )}
             <span className="chico sec" title="Pon esta dirección en copia (CC) y el correo queda en el expediente">
               Correo del expediente: <span className="mono">{correo}</span>{' '}

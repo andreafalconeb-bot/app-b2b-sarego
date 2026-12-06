@@ -47,7 +47,7 @@ export async function abrirDocumento(ruta: string) {
 }
 
 export default function Documentos({ proyecto, puedeEditar }: PropsPestana) {
-  const { usuarios } = useSesion()
+  const { usuarios, yo } = useSesion()
   const [categoria, setCategoria] = useState('documento')
   const [descripcion, setDescripcion] = useState('')
   const [archivos, setArchivos] = useState<File[]>([])
@@ -88,10 +88,14 @@ export default function Documentos({ proyecto, puedeEditar }: PropsPestana) {
       setError(mensajeError(e))
     }
   }
+  // Solo quien lo subió y dentro de las 24 h (0152). Primero la fila: si la
+  // base no la deja borrar, el archivo no se toca.
+  const puedeQuitar = (d: Documento) => d.subido_por === yo?.id && Date.now() - new Date(d.created_at).getTime() < 24 * 3600 * 1000
   const borrar = async (d: Documento) => {
     try {
+      const filas = ok(await supabase.from('b2b_documentos').delete().eq('id', d.id).select('id')) as { id: string }[]
+      if (!filas.length) throw new Error('Este documento ya no se puede quitar: es parte del expediente.')
       await supabase.storage.from(BUCKET).remove([d.storage_path])
-      ok(await supabase.from('b2b_documentos').delete().eq('id', d.id))
       await recargar()
     } catch (e) {
       setError(mensajeError(e))
@@ -134,7 +138,7 @@ export default function Documentos({ proyecto, puedeEditar }: PropsPestana) {
                       {puedeEditar && (
                         <div className="fila">
                           <button className="chico" onClick={() => void alternarCliente(d)}>{d.visible_cliente ? 'Ocultar al cliente' : 'Mostrar al cliente'}</button>
-                          <button className="chico peligro" onClick={() => void borrar(d)}>Borrar</button>
+                          {puedeQuitar(d) && <button className="chico peligro" onClick={() => void borrar(d)} title="Solo durante las primeras 24 horas">Quitar</button>}
                         </div>
                       )}
                     </td>

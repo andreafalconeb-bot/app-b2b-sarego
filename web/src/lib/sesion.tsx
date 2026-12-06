@@ -97,7 +97,7 @@ export function usePermisos() {
   return {
     gestion: admin || rol === 'gerente' || rol === 'oficina',
     gerente: admin || rol === 'gerente',
-    // Lleva cuentas propias: ingeniero, ingeniero en jefe o vendedor (0146)
+    // Lleva cuentas propias: ingeniero, jefe de ingeniería o asesor técnico (0146)
     ingeniero: rol === 'ingeniero' || rol === 'ingeniero_jefe' || rol === 'vendedor',
     laboratorio: rol === 'laboratorio',
     leeTodo: admin || ['gerente', 'oficina', 'laboratorio', 'credito', 'gerencia_general', 'ingeniero_jefe', 'marketing'].includes(rol ?? ''),

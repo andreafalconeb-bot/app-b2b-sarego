@@ -47,7 +47,8 @@
   y después la de aquí.
 - Roles y cuentas (Andrea, 5/dic/2026; migración 0151 del repo retail):
   en pantalla los roles se llaman Administrador (`gerente`), Jefe de
-  ingeniería, Ingeniero de proyecto, Vendedor, Prospectador (`oficina`),
+  ingeniería, Ingeniero de proyecto, Asesor técnico (`vendedor`; Andrea
+  6/dic/2026, no es ingeniero y lleva cuentas), Prospectador (`oficina`),
   Marketing (lee todo y no edita) y Crédito y cobranza; siguen
   laboratorio y gerencia general. La cuenta se crea desde Equipo →
   "Crear cuenta" (Edge Function `b2b-crear-usuario` del repo retail):

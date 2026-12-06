@@ -7,7 +7,7 @@ export const ROLES: Mapa = {
   gerente: 'Administrador',
   ingeniero_jefe: 'Jefe de ingeniería',
   ingeniero: 'Ingeniero de proyecto',
-  vendedor: 'Vendedor',
+  vendedor: 'Asesor técnico', // código 'vendedor' (Andrea, 6/dic/2026)
   oficina: 'Prospectador',
   marketing: 'Marketing',
   credito: 'Crédito y cobranza',

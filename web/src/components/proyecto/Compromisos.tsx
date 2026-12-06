@@ -6,12 +6,15 @@ import { nombreDe, useSesion } from '../../lib/sesion'
 import type { Compromiso } from '../../lib/tipos'
 import { LINEAS_EQUIPO, PARTE_COMPROMISO } from '../../lib/catalogos'
 import { fecha, hoyISO, sumarDias } from '../../lib/formato'
-import { AvisoCache, Campo, Cargando, ErrorMsg, Pill, Selector, Vacio, mensajeError, useCarga } from '../ui'
+import { AvisoCache, Campo, Cargando, ErrorMsg, Modal, Pill, Selector, Vacio, mensajeError, useCarga } from '../ui'
 import type { PropsPestana } from '../../pages/Proyecto'
 
 export default function Compromisos({ proyecto, puedeEditar, recargarProyecto }: PropsPestana) {
   const { usuarios, yo } = useSesion()
   const [verCerrados, setVerCerrados] = useState(false)
+  const [cancelando, setCancelando] = useState<Compromiso | null>(null)
+  const [motivo, setMotivo] = useState('')
+  const [errorAccion, setErrorAccion] = useState<string | null>(null)
   const { datos, error, cargando, recargar } = useCarga(
     () =>
       leerConCache('compromisos:' + proyecto.id, async () =>
@@ -22,13 +25,36 @@ export default function Compromisos({ proyecto, puedeEditar, recargarProyecto }:
   const todos = datos?.datos ?? []
   const lista = todos.filter((c) => verCerrados || c.estado === 'pendiente')
 
-  const marcar = async (c: Compromiso, estado: 'cumplido' | 'cancelado' | 'pendiente') => {
-    await ejecutar(
-      { tipo: 'update', tabla: 'b2b_compromisos', id: c.id, cambios: { estado, cumplido_at: estado === 'cumplido' ? new Date().toISOString() : null } },
-      'Compromiso: ' + c.descripcion.slice(0, 40),
-    )
-    await recargar()
-    await recargarProyecto()
+  const marcar = async (c: Compromiso, estado: 'cumplido' | 'cancelado' | 'pendiente', motivoCancelacion?: string) => {
+    setErrorAccion(null)
+    try {
+      await ejecutar(
+        {
+          tipo: 'update',
+          tabla: 'b2b_compromisos',
+          id: c.id,
+          cambios: {
+            estado,
+            cumplido_at: estado === 'cumplido' ? new Date().toISOString() : null,
+            ...(estado === 'cancelado' ? { cancelado_motivo: motivoCancelacion } : {}),
+          },
+        },
+        'Compromiso: ' + c.descripcion.slice(0, 40),
+      )
+      await recargar()
+      await recargarProyecto()
+    } catch (e) {
+      setErrorAccion(mensajeError(e))
+    }
+  }
+
+  const confirmarCancelacion = async () => {
+    if (!cancelando) return
+    if (!motivo.trim()) return setErrorAccion('Di por qué se cancela: queda en la bitácora de la cuenta.')
+    const c = cancelando
+    setCancelando(null)
+    await marcar(c, 'cancelado', motivo.trim())
+    setMotivo('')
   }
 
   return (
@@ -39,7 +65,7 @@ export default function Compromisos({ proyecto, puedeEditar, recargarProyecto }:
           <label className="check chico"><input type="checkbox" checked={verCerrados} onChange={(e) => setVerCerrados(e.target.checked)} /> Ver cumplidos y cancelados</label>
         </div>
         <AvisoCache desdeCache={datos?.desdeCache ?? false} />
-        <ErrorMsg error={error} />
+        <ErrorMsg error={error ?? errorAccion} />
         {cargando ? (
           <Cargando />
         ) : lista.length === 0 ? (
@@ -59,6 +85,9 @@ export default function Compromisos({ proyecto, puedeEditar, recargarProyecto }:
                         {c.descripcion}
                         {c.linea && <Pill>{LINEAS_EQUIPO[c.linea]}</Pill>}
                         {c.automatico && <div className="sec chico">Creado por la app{c.muestra_id && <> · <Link to={'/muestra/' + c.muestra_id}>ver muestra</Link></>}</div>}
+                        {c.estado === 'cancelado' && c.cancelado_motivo && (
+                          <div className="sec chico">Cancelado por {nombreDe(usuarios, c.cancelado_por)}: {c.cancelado_motivo}</div>
+                        )}
                       </td>
                       <td className="chico">{PARTE_COMPROMISO[c.parte]}</td>
                       <td className="chico">{nombreDe(usuarios, c.responsable_id)}</td>
@@ -70,7 +99,7 @@ export default function Compromisos({ proyecto, puedeEditar, recargarProyecto }:
                         {puedeEditar && c.estado === 'pendiente' && (
                           <div className="fila">
                             <button className="chico" onClick={() => void marcar(c, 'cumplido')}>Cumplido</button>
-                            <button className="chico" onClick={() => void marcar(c, 'cancelado')}>Cancelar</button>
+                            <button className="chico" onClick={() => { setErrorAccion(null); setMotivo(''); setCancelando(c) }}>Cancelar</button>
                           </div>
                         )}
                         {puedeEditar && c.estado !== 'pendiente' && <button className="chico" onClick={() => void marcar(c, 'pendiente')}>Reabrir</button>}
@@ -83,6 +112,19 @@ export default function Compromisos({ proyecto, puedeEditar, recargarProyecto }:
           </div>
         )}
       </section>
+      <Modal
+        abierto={cancelando !== null}
+        titulo="Cancelar compromiso"
+        onCerrar={() => setCancelando(null)}
+        pie={<><button onClick={() => setCancelando(null)}>Volver</button><button className="primario" onClick={() => void confirmarCancelacion()}>Cancelar compromiso</button></>}
+      >
+        <p style={{ marginTop: 0 }}>{cancelando?.descripcion}</p>
+        <Campo etiqueta="¿Por qué se cancela? *">
+          <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="El cliente pospuso la compra; se reemplazó por otro compromiso…" />
+        </Campo>
+        <p className="sec chico" style={{ margin: 0 }}>Los compromisos no se borran: la cancelación y su motivo quedan en la bitácora de la cuenta.</p>
+        <ErrorMsg error={errorAccion} />
+      </Modal>
       {puedeEditar && (
         <NuevoCompromiso
           proyectoId={proyecto.id}

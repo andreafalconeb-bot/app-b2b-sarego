@@ -16,6 +16,24 @@ interface Datos {
   cotizaciones: { estado: string; created_at: string }[]
   pilotosEnCurso: number
   muestras: { estado: string; semaforo_final: string | null }[]
+  seguimiento: Seguimiento[]
+}
+
+/** b2b_seguimiento_equipo (0152): lo que la gerencia revisa de cada persona */
+interface Seguimiento {
+  user_id: string
+  nombre: string
+  rol: string
+  cuentas: number
+  clientes_activos: number
+  prospectos: number
+  contactos_vencidos: number
+  revisiones_vencidas: number
+  compromisos_vencidos: number
+  gestiones_30d: number
+  iniciativa_cliente_30d: number
+  cancelados_30d: number
+  ultima_gestion: string | null
 }
 
 const CONTACTOS = ['llamada', 'whatsapp', 'correo', 'visita', 'reunion', 'linkedin']
@@ -33,7 +51,7 @@ export default function Inicio() {
   const { datos, error, cargando } = useCarga(
     () =>
       leerConCache('inicio:' + yo?.id, async (): Promise<Datos> => {
-        const [pr, cp, tr, ac, co, pi, mu] = await Promise.all([
+        const [pr, cp, tr, ac, co, pi, mu, sg] = await Promise.all([
           supabase.from('b2b_proyectos_resumen').select('*').not('etapa', 'in', '(perdido)'),
           supabase
             .from('b2b_compromisos')
@@ -46,6 +64,7 @@ export default function Inicio() {
           supabase.from('b2b_cotizaciones').select('estado, created_at').gte('created_at', lunes),
           supabase.from('b2b_pilotos').select('id', { count: 'exact', head: true }).eq('estado', 'en_curso'),
           supabase.from('b2b_muestras').select('estado, semaforo_final').not('estado', 'in', '(cerrada,anulada)'),
+          p.leeTodo ? supabase.rpc('b2b_seguimiento_equipo') : Promise.resolve({ data: [], error: null }),
         ])
         return {
           proyectos: ok(pr) as Proyecto[],
@@ -55,9 +74,10 @@ export default function Inicio() {
           cotizaciones: ok(co) as Datos['cotizaciones'],
           pilotosEnCurso: pi.count ?? 0,
           muestras: ok(mu) as Datos['muestras'],
+          seguimiento: (ok(sg) as Seguimiento[] | null) ?? [],
         }
       }),
-    [yo?.id, p.gestion],
+    [yo?.id, p.gestion, p.leeTodo],
   )
 
   if (cargando) return <Cargando />
@@ -68,6 +88,8 @@ export default function Inicio() {
   const mios = p.leeTodo ? activos : activos.filter((x) => (x.equipo_ids ?? [x.responsable_id]).includes(yo?.id ?? '') || !p.ingeniero)
   const estancados = mios.filter((x) => x.estancado)
   const sinAsignar = activos.filter((x) => !x.responsable_id)
+  const sinProspectador = activos.filter((x) => x.etapa_fase === 'oficina' && !x.prospectador_id)
+  const clientesSinDueno = activos.filter((x) => x.cliente_erp_id && !x.responsable_id)
   const conAlerta = mios.filter((x) => x.estancado || x.compromisos_vencidos > 0 || x.muestras_criticas_abiertas > 0)
   const misCompromisos = d.compromisos.filter((c) => p.leeTodo ? true : c.responsable_id === yo?.id)
   const vencidos = misCompromisos.filter((c) => c.vence && c.vence < hoyISO())
@@ -87,10 +109,6 @@ export default function Inicio() {
 
   const porPersona = new Map<string, number>()
   for (const a of d.actividades) if (a.autor_id) porPersona.set(a.autor_id, (porPersona.get(a.autor_id) ?? 0) + 1)
-  const ranking = usuarios
-    .filter((u) => ['ingeniero', 'ingeniero_jefe', 'vendedor', 'oficina'].includes(u.rol) && u.activo)
-    .map((u) => ({ u, n: porPersona.get(u.user_id) ?? 0, activos: activos.filter((x) => (x.equipo_ids ?? [x.responsable_id]).includes(u.user_id)).length }))
-    .sort((a, b) => b.n - a.n)
 
   return (
     <div className="pila" style={{ gap: 16 }}>
@@ -110,6 +128,8 @@ export default function Inicio() {
         <Metrica v={criticas} t="Muestras críticas sin comunicar" tono={criticas ? 'critico' : undefined} a="/muestras" />
         {p.gestion && <Metrica v={sinAsignar.length} t="En la oficina (sin responsable)" a="/prospectos" />}
         {p.gestion && <Metrica v={d.traspasos.length} t="Traspasos por aprobar" tono={d.traspasos.length ? 'alerta' : undefined} />}
+        {p.gestion && <Metrica v={sinProspectador.length} t="Prospectos sin prospectador a cargo" tono={sinProspectador.length ? 'alerta' : undefined} a="/prospectos" />}
+        {p.gestion && <Metrica v={clientesSinDueno.length} t="Ya compran y nadie de la B2B los lleva" tono={clientesSinDueno.length ? 'critico' : undefined} />}
         {(p.laboratorio || p.gestion || p.ingeniero) && <Metrica v={porInterpretar} t="Muestras por interpretar" a="/muestras" />}
       </div>
 
@@ -170,21 +190,44 @@ export default function Inicio() {
         </section>
 
         {p.leeTodo ? (
-          <section className="tarjeta pila">
-            <h2>Actividad por persona, últimos 30 días</h2>
-            <p className="sec chico" style={{ margin: 0 }}>Gestiones registradas, no prospectos cargados (curso 08, módulo 6).</p>
-            <table>
-              <thead><tr><th>Persona</th><th>Gestiones</th><th>Proyectos</th></tr></thead>
-              <tbody>
-                {ranking.map((r) => (
-                  <tr key={r.u.user_id}>
-                    <td>{r.u.nombre}</td>
-                    <td className="num">{r.n}</td>
-                    <td className="num">{r.activos}</td>
+          <section className="tarjeta pila min0">
+            <h2>Seguimiento del equipo</h2>
+            <p className="sec chico" style={{ margin: 0 }}>
+              La cuenta es de SAREGO: se sigue por agenda, no cuando el cliente llama. Contactos y revisiones vencidos cuentan contra el responsable.
+            </p>
+            <div className="tabla-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Persona</th>
+                    <th title="Cuentas que lleva (responsable o línea) · clientes activos">Cuentas</th>
+                    <th title="Prospectos a cargo en la oficina">Prosp.</th>
+                    <th title="Contactos de agenda vencidos · revisiones vencidas">Agenda vencida</th>
+                    <th title="Compromisos propios vencidos">Comp. venc.</th>
+                    <th title="Gestiones registradas en 30 días · las que inició el cliente">Gestiones 30 d</th>
+                    <th title="Compromisos que canceló en 30 días">Cancel.</th>
+                    <th>Última gestión</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {d.seguimiento.map((r) => {
+                    const agenda = r.contactos_vencidos + r.revisiones_vencidas
+                    return (
+                      <tr key={r.user_id}>
+                        <td>{r.nombre}</td>
+                        <td className="num">{r.cuentas}{r.clientes_activos > 0 && <span className="sec"> · {r.clientes_activos} cl.</span>}</td>
+                        <td className="num">{r.prospectos || ''}</td>
+                        <td className="num">{agenda > 0 ? <Pill tono="alerta">{r.contactos_vencidos} · {r.revisiones_vencidas}</Pill> : '—'}</td>
+                        <td className="num">{r.compromisos_vencidos > 0 ? <Pill tono="alerta">{r.compromisos_vencidos}</Pill> : '—'}</td>
+                        <td className="num">{r.gestiones_30d}{r.iniciativa_cliente_30d > 0 && <span className="sec"> · {r.iniciativa_cliente_30d} del cliente</span>}</td>
+                        <td className="num">{r.cancelados_30d || ''}</td>
+                        <td className="chico">{r.ultima_gestion ? fecha(r.ultima_gestion) : 'Nunca'}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           </section>
         ) : (
           <section className="tarjeta pila">

@@ -17,7 +17,9 @@ export default function Decisores({ proyecto, puedeEditar }: PropsPestana) {
       ),
     [proyecto.id],
   )
-  const contactos = datos?.datos ?? []
+  const todos = datos?.datos ?? []
+  const contactos = todos.filter((c) => c.activo !== false)
+  const deBaja = todos.filter((c) => c.activo === false)
 
   return (
     <div className="pila">
@@ -67,6 +69,15 @@ export default function Decisores({ proyecto, puedeEditar }: PropsPestana) {
           )}
         </div>
       )}
+      {deBaja.length > 0 && (
+        <section className="tarjeta pila">
+          <h3>Ya no están ({deBaja.length})</h3>
+          <p className="sec chico" style={{ margin: 0 }}>Los contactos no se borran: quedan aquí con su historia.</p>
+          {deBaja.map((c) => (
+            <TarjetaContacto key={c.id} c={c} onEditar={puedeEditar ? () => setEditando(c) : undefined} />
+          ))}
+        </section>
+      )}
       {contactos.length === 0 && !cargando && <Vacio>Identifica al menos al técnico antes del primer contacto.</Vacio>}
       <EditarContacto
         contacto={editando}
@@ -90,6 +101,7 @@ function TarjetaContacto({ c, onEditar }: { c: Contacto; onEditar?: () => void }
         </div>
       </div>
       <div className="sec chico">{c.cargo ?? 'Sin cargo'}</div>
+      {c.activo === false && <div className="aviso alerta chico">De baja: {c.baja_motivo}</div>}
       <div className="chico">
         {[c.telefono, c.email].filter(Boolean).join(' · ')}
         {c.linkedin && (
@@ -113,10 +125,14 @@ function EditarContacto({ contacto, proyectoId, onCerrar, onHecho }: {
   const [f, setF] = useState<Partial<Contacto>>({})
   const [error, setError] = useState<string | null>(null)
   const [cargado, setCargado] = useState<Partial<Contacto> | null>(null)
+  const [motivoBaja, setMotivoBaja] = useState('')
+  const [dandoBaja, setDandoBaja] = useState(false)
   if (contacto !== cargado) {
     setCargado(contacto)
     setF(contacto ?? {})
     setError(null)
+    setDandoBaja(false)
+    setMotivoBaja('')
   }
   const set = (k: keyof Contacto, v: string) => setF((x) => ({ ...x, [k]: v }))
 
@@ -142,10 +158,13 @@ function EditarContacto({ contacto, proyectoId, onCerrar, onHecho }: {
       setError(mensajeError(e))
     }
   }
-  const borrar = async () => {
+  const cambiarEstado = async (activo: boolean) => {
     if (!f.id) return
+    if (!activo && !motivoBaja.trim()) return setError('Di por qué se da de baja (por ejemplo: ya no trabaja ahí).')
     try {
-      ok(await supabase.from('b2b_contactos').delete().eq('id', f.id))
+      ok(await supabase.from('b2b_contactos').update(activo ? { activo: true } : { activo: false, baja_motivo: motivoBaja.trim() }).eq('id', f.id))
+      setDandoBaja(false)
+      setMotivoBaja('')
       onCerrar()
       await onHecho()
     } catch (e) {
@@ -160,7 +179,9 @@ function EditarContacto({ contacto, proyectoId, onCerrar, onHecho }: {
       onCerrar={onCerrar}
       pie={
         <>
-          {f.id && <button className="peligro" onClick={() => void borrar()}>Borrar</button>}
+          {f.id && f.activo !== false && !dandoBaja && <button className="peligro" onClick={() => setDandoBaja(true)}>Ya no trabaja ahí</button>}
+          {f.id && f.activo !== false && dandoBaja && <button className="peligro" onClick={() => void cambiarEstado(false)}>Dar de baja</button>}
+          {f.id && f.activo === false && <button onClick={() => void cambiarEstado(true)}>Reactivar</button>}
           <button onClick={onCerrar}>Cancelar</button>
           <button className="primario" onClick={() => void guardar()}>Guardar</button>
         </>
@@ -176,6 +197,11 @@ function EditarContacto({ contacto, proyectoId, onCerrar, onHecho }: {
       </div>
       <Campo etiqueta="LinkedIn (enlace)"><input id="ct-li" value={f.linkedin ?? ''} onChange={(e) => set('linkedin', e.target.value)} /></Campo>
       <Campo etiqueta="Notas"><textarea id="ct-notas" value={f.notas ?? ''} onChange={(e) => set('notas', e.target.value)} /></Campo>
+      {dandoBaja && (
+        <Campo etiqueta="¿Por qué se da de baja? *">
+          <input value={motivoBaja} onChange={(e) => setMotivoBaja(e.target.value)} placeholder="Ya no trabaja ahí; cambió de cargo…" />
+        </Campo>
+      )}
       <ErrorMsg error={error} />
     </Modal>
   )

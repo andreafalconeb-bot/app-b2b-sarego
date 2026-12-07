@@ -64,7 +64,7 @@ export default function SegmentoCliente({ codigo }: { codigo: string }) {
           <div className="sec chico">Segmento del cliente</div>
           <div style={{ fontSize: '1.15rem', fontWeight: 700 }}>{nombreSeg(d.efectivo, d.nombre)}</div>
           <div className="fila">
-            {d.es_b2b ? <Pill tono="ok">Cliente B2B</Pill> : <Pill tono="alerta">Redistribución: lo lleva la retail</Pill>}
+            {d.es_b2b ? <Pill tono="ok">Cliente B2B</Pill> : <Pill tono="alerta">{d.efectivo === '0601' ? 'Particular' : 'Redistribución'}: lo lleva la retail</Pill>}
             {d.efectivo && d.efectivo.length === 2 && <Pill tono="ambar">Formato viejo: conviene pasarlo a 4 dígitos</Pill>}
           </div>
           {enProfitDistinto && (
@@ -169,7 +169,7 @@ function PedirCambio({ codigo, d, abierto, onCerrar, onListo }: {
         </select>
       </Campo>
       {nuevo.startsWith('01') && (
-        <div className="aviso alerta chico">Los 01xx son redistribución: el cliente sale de la B2B y lo lleva la retail.</div>
+        <div className="aviso alerta chico">Los 01xx (redistribución) y el 0601 (particulares) no son B2B: el cliente sale de la B2B y lo lleva la retail.</div>
       )}
       <Campo etiqueta="Por qué *">
         <textarea id="seg-motivo" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej.: no revende; compra para su flota de 25 camiones." />

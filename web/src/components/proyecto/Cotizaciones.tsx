@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { supabase, ok } from '../../lib/supabase'
 import { leerConCache } from '../../lib/offline'
 import { nombreDe, usePermisos, useSesion } from '../../lib/sesion'
-import type { Cotizacion, CotizacionItem } from '../../lib/tipos'
+import type { Cotizacion, CotizacionItem, GrupoResumen } from '../../lib/tipos'
+import { textoAcuerdo, useGrupo } from '../Grupo'
 import { ESTADOS_COTIZACION } from '../../lib/catalogos'
 import { dinero, fecha, hoyISO, sumarDias } from '../../lib/formato'
 import { AvisoCache, Campo, Cargando, ErrorMsg, Pill, Selector, Vacio, mensajeError, useCarga } from '../ui'
@@ -35,6 +36,7 @@ export default function Cotizaciones({ proyecto, puedeEditar }: PropsPestana) {
     [proyecto.id],
   )
   const cots = datos?.datos ?? []
+  const grupo = useGrupo(proyecto.id).datos
 
   const nueva = async (origen: 'app' | 'profit') => {
     setError(null)
@@ -79,7 +81,7 @@ export default function Cotizaciones({ proyecto, puedeEditar }: PropsPestana) {
       ) : (
         cots.map((c) =>
           abierta === c.id ? (
-            <DetalleCotizacion key={c.id} c={c} proyectoId={proyecto.id} puedeEditar={puedeEditar} onCerrar={() => setAbierta(null)} onCambio={recargar} />
+            <DetalleCotizacion key={c.id} c={c} grupo={grupo} proyectoId={proyecto.id} puedeEditar={puedeEditar} onCerrar={() => setAbierta(null)} onCambio={recargar} />
           ) : (
             <section key={c.id} className="tarjeta fila-entre">
               <div>
@@ -101,7 +103,8 @@ export default function Cotizaciones({ proyecto, puedeEditar }: PropsPestana) {
   )
 }
 
-function DetalleCotizacion({ c, proyectoId, puedeEditar, onCerrar, onCambio }: {
+function DetalleCotizacion({ c, grupo, proyectoId, puedeEditar, onCerrar, onCambio }: {
+  grupo: GrupoResumen | null
   c: Cotizacion
   proyectoId: string
   puedeEditar: boolean
@@ -120,7 +123,12 @@ function DetalleCotizacion({ c, proyectoId, puedeEditar, onCerrar, onCambio }: {
   )
   const bloqueada = ['aprobada', 'enviada', 'aceptada', 'rechazada', 'vencida'].includes(c.estado)
   const editable = puedeEditar && !bloqueada
-  const tieneDescuento = c.descuento_pct > 0 || (items.datos ?? []).some((i) => i.descuento_pct > 0)
+  // Necesita aprobación: se sale del acuerdo del grupo (o, sin grupo, tiene
+  // descuento global) o tiene descuentos por renglón (igual que la base, 0158).
+  const a = grupo?.acuerdo
+  const fueraDeAcuerdo = a ? c.descuento_pct !== a.descuento_pct || c.plazo_dias !== a.plazo_dias || c.moneda !== a.moneda : c.descuento_pct > 0
+  const tieneDescuento = fueraDeAcuerdo || (items.datos ?? []).some((i) => i.descuento_pct > 0)
+  const trancado = grupo?.tranque.trancado ?? false
 
   const actualizar = async (cambios: Partial<Cotizacion>) => {
     setError(null)
@@ -297,8 +305,23 @@ function DetalleCotizacion({ c, proyectoId, puedeEditar, onCerrar, onCambio }: {
         {c.documento_id && <button className="chico" onClick={() => void abrirPdf().catch((e) => setError(mensajeError(e)))}>Ver PDF</button>}
       </div>
 
+      {grupo && (
+        <div className="aviso chico">
+          Empresa del grupo <b>{grupo.nombre}</b>: la cotización nace con el acuerdo del grupo ({textoAcuerdo(grupo.acuerdo)}).
+          {grupo.acuerdo.condiciones ? ` ${grupo.acuerdo.condiciones}` : ''}
+        </div>
+      )}
       {tieneDescuento && !c.aprobada_por && c.estado !== 'rechazada' && (
-        <div className="aviso alerta chico">Tiene descuento: antes de enviarla la debe aprobar el Administrador de la B2B.</div>
+        <div className="aviso alerta chico">
+          {grupo && fueraDeAcuerdo
+            ? 'Se sale del acuerdo del grupo: antes de enviarla la debe aprobar el Administrador de la B2B.'
+            : 'Tiene descuento: antes de enviarla la debe aprobar el Administrador de la B2B.'}
+        </div>
+      )}
+      {trancado && ['borrador', 'pendiente_aprobacion', 'aprobada', 'enviada'].includes(c.estado) && (
+        <div className="aviso alerta chico">
+          El grupo {grupo!.nombre} está trancado por cartera: no se puede marcar como aceptada hasta que se pongan al día. {grupo!.tranque.motivos.join('; ')}.
+        </div>
       )}
 
       <div className="fila">
@@ -310,7 +333,7 @@ function DetalleCotizacion({ c, proyectoId, puedeEditar, onCerrar, onCambio }: {
         )}
         {p.gerente && c.estado === 'pendiente_aprobacion' && (
           <>
-            <button className="primario" onClick={() => void actualizar({ estado: 'aprobada', aprobada_por: yo!.id })}>Aprobar descuento</button>
+            <button className="primario" onClick={() => void actualizar({ estado: 'aprobada', aprobada_por: yo!.id })}>{grupo && fueraDeAcuerdo ? 'Aprobar fuera del acuerdo' : 'Aprobar descuento'}</button>
             <input placeholder="Motivo del rechazo" value={motivoRechazo} onChange={(e) => setMotivoRechazo(e.target.value)} style={{ maxWidth: 260 }} />
             <button className="peligro" onClick={() => void actualizar({ estado: 'borrador', motivo_rechazo: motivoRechazo || 'Descuento no aprobado' })}>Devolver</button>
           </>
@@ -318,7 +341,7 @@ function DetalleCotizacion({ c, proyectoId, puedeEditar, onCerrar, onCambio }: {
         {puedeEditar && c.estado === 'aprobada' && <button className="primario" onClick={() => void actualizar({ estado: 'enviada' })}>Marcar como enviada</button>}
         {puedeEditar && c.estado === 'enviada' && (
           <>
-            <button onClick={() => void actualizar({ estado: 'aceptada' })}>El cliente aceptó</button>
+            <button disabled={trancado} title={trancado ? 'Grupo trancado por cartera' : undefined} onClick={() => void actualizar({ estado: 'aceptada' })}>El cliente aceptó</button>
             <button onClick={() => void actualizar({ estado: 'rechazada' })}>El cliente rechazó</button>
           </>
         )}

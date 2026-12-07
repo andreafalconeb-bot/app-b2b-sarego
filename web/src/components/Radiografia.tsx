@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase, ok } from '../lib/supabase'
 import type { Radiografia } from '../lib/tipos'
 import { LINEAS_EQUIPO, etiqueta } from '../lib/catalogos'
+import { AvisoGrupo } from './Grupo'
 import { dinero, fecha, numero } from '../lib/formato'
 import { Cargando, ErrorMsg, Pill, Vacio, useCarga } from './ui'
 import SegmentoCliente from './Segmento'
@@ -81,6 +82,7 @@ export function RadiografiaVista({ r, sinFicha }: { r: Radiografia; sinFicha?: b
 
   return (
     <div className="pila">
+      {!sinFicha && <AvisoGrupo g={r.grupo} />}
       <SegmentoCliente codigo={f.codigo} />
       {!sinFicha && (
         <div className="tarjeta">

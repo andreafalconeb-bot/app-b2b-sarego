@@ -525,4 +525,79 @@ export interface Radiografia {
   cobros: { cobro: string; fecha: string; moneda: string | null; monto: number | null; forma_pago: string | null; facturas: string | null }[]
   proyecto: { id: string; numero: number; etapa: string; cliente_activo: boolean; responsable: string | null } | null
   flota: { empresa_id: string; plan: string; activa: boolean; activos: number } | null
+  grupo?: GrupoResumen | null
+}
+
+/** Grupo económico (migración 0158): varias empresas, un acuerdo y una cartera. */
+export interface AcuerdoGrupo {
+  descuento_pct: number
+  plazo_dias: number
+  moneda: 'USD' | 'VES_BCV'
+  condiciones: string | null
+}
+
+export interface TranqueGrupo {
+  trancado: boolean
+  saldo: number
+  vencido: number
+  limite_credito: number | null
+  dias_gracia: number
+  motivos: string[]
+}
+
+export interface GrupoResumen {
+  id: string
+  nombre: string
+  acuerdo: AcuerdoGrupo
+  empresas: number
+  tranque: TranqueGrupo
+}
+
+export interface GrupoFila {
+  id: string
+  nombre: string
+  empresas: number
+  monto_12m: number
+  saldo: number
+  vencido: number
+  trancado: boolean
+  motivos: string[]
+}
+
+export interface EmpresaGrupo {
+  miembro_id: string
+  cliente_erp_id: string | null
+  codigo: string | null
+  nombre: string
+  rif: string | null
+  proyecto_id: string | null
+  proyecto_numero: number | null
+  etapa: string | null
+  cliente_activo: boolean
+  responsable: string | null
+  puedo_editar: boolean
+  compras: { ultima: string | null; monto_90d: number; monto_12m: number } | null
+  cartera: { saldo: number; vencido: number; max_mora: number } | null
+}
+
+export interface GrupoDetalle {
+  grupo: AcuerdoGrupo & { id: string; nombre: string; nota: string | null; limite_credito: number | null; dias_gracia: number; updated_at: string }
+  tranque: TranqueGrupo
+  puede_administrar: boolean
+  empresas: EmpresaGrupo[]
+  totales: { monto_90d: number; monto_12m: number; ultima: string | null }
+  cotizaciones: {
+    id: string
+    numero: number
+    proyecto_id: string
+    empresa: string
+    estado: string
+    total: number
+    moneda: string
+    descuento_pct: number
+    plazo_dias: number
+    created_at: string
+    aprobada: boolean
+    fuera_de_acuerdo: boolean
+  }[]
 }

@@ -17,6 +17,8 @@ import QrPunto from './pages/QrPunto'
 import Kits from './pages/Kits'
 import Equipo from './pages/Equipo'
 import Notificaciones from './pages/Notificaciones'
+import Grupos from './pages/Grupos'
+import GrupoPagina from './pages/Grupo'
 import { Cargando } from './components/ui'
 
 export default function App() {
@@ -52,6 +54,8 @@ export default function App() {
         <Route path="/clientes" element={<Clientes />} />
         <Route path="/erp" element={<ClientesErp />} />
         <Route path="/erp/:codigo" element={<ClienteErp />} />
+        <Route path="/grupos" element={<Grupos />} />
+        <Route path="/grupos/:id" element={<GrupoPagina />} />
         <Route path="/semillas" element={<Semillas />} />
         <Route path="/proyecto/:id" element={<ProyectoPagina />} />
         <Route path="/muestras" element={<Muestras />} />

@@ -89,4 +89,14 @@
   asignaciones. La sección del personal se llama **Team** en pantalla
   (ruta `/equipo`), para no confundirla con los equipos (activos) del
   cliente: "Team de la cuenta", "Seguimiento del team".
+- Grupos económicos (Andrea, 7/dic/2026; migración 0158): empresas que
+  facturan cada una a su nombre pero son un cliente. Los arma el
+  Administrador en "Grupos" (`pages/Grupos.tsx`, `pages/Grupo.tsx`). El
+  team de cualquier empresa ve todo el grupo (números, cartera,
+  cotizaciones, bitácora) y edita solo lo suyo. Acuerdo único: la
+  cotización nace con él y salirse lo aprueba el Administrador
+  (`Cotizaciones.tsx`). Tranque por cartera: mora sobre los días de
+  gracia en cualquier empresa o deuda sobre el límite del grupo; no deja
+  aceptar cotizaciones. El despacho se tranca en Profit, no aquí. Aviso
+  en el proyecto y la radiografía (`components/Grupo.tsx`).
 

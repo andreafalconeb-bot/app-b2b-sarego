@@ -19,6 +19,7 @@ import Pilotos from '../components/proyecto/Pilotos'
 import EquipoTrabajo from '../components/proyecto/EquipoTrabajo'
 import InvestigacionIA from '../components/proyecto/InvestigacionIA'
 import ClientePestana, { ActivarCliente } from '../components/proyecto/Cliente'
+import { AvisoGrupo, useGrupo } from '../components/Grupo'
 
 export interface Miembro {
   user_id: string
@@ -65,6 +66,7 @@ export default function ProyectoPagina() {
       }),
     [id],
   )
+  const grupo = useGrupo(id)
 
   if (cargando) return <Cargando />
   if (error) return <ErrorMsg error={error} />
@@ -149,6 +151,7 @@ export default function ProyectoPagina() {
         </div>
       </div>
 
+      <AvisoGrupo g={grupo.datos} />
       <div className="pestanas" role="tablist">
         {PESTANAS.map(([k, v]) => (
           <button key={k} role="tab" aria-selected={pestana === k} className={pestana === k ? 'activa' : ''} onClick={() => setParams({ p: k }, { replace: true })}>

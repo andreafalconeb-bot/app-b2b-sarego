@@ -75,3 +75,12 @@
   proyecto. "Abrir proyecto" (gestión) pide responsable y nota, y deja la
   cuenta asignada y activada. Las Semillas no ligan solas al ERP: el
   parecido de nombre es solo una pista (`posible_cliente_erp`).
+- Fases que usa Andrea (7/dic/2026): Semilla → Prospecto → **Cliente con
+  seguimiento** (la mejor fase; en la base, `cliente_activo_at` y etapa
+  Cuenta ganada). Un cliente del ERP que se decide trabajar pasa directo a
+  Cliente con seguimiento ("Pasar a Cliente con seguimiento", antes "Abrir
+  proyecto" / "Activar como cliente"). Lista en `/clientes` ("Con
+  seguimiento" en el menú). Cambio de segmento desde el detalle del
+  cliente (`components/Segmento.tsx`, migración 0156): lo pide el equipo
+  con motivo y lo aprueba el Administrador.
+

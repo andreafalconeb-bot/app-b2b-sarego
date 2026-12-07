@@ -4,6 +4,7 @@ import type { Radiografia } from '../lib/tipos'
 import { LINEAS_EQUIPO, etiqueta } from '../lib/catalogos'
 import { dinero, fecha, numero } from '../lib/formato'
 import { Cargando, ErrorMsg, Pill, Vacio, useCarga } from './ui'
+import SegmentoCliente from './Segmento'
 
 /** Carga la radiografía de un cliente del ERP por su código (0155). */
 export function useRadiografia(codigo: string | null | undefined) {
@@ -80,20 +81,17 @@ export function RadiografiaVista({ r, sinFicha }: { r: Radiografia; sinFicha?: b
 
   return (
     <div className="pila">
+      <SegmentoCliente codigo={f.codigo} />
       {!sinFicha && (
         <div className="tarjeta">
           <div className="fila-entre">
             <h2>Ficha en el ERP</h2>
-            <div className="fila">
-              {f.inactivo && <Pill tono="alerta">Inactivo en el ERP</Pill>}
-              {!f.es_b2b && <Pill tono="alerta">Segmento de redistribución (retail)</Pill>}
-            </div>
+            {f.inactivo && <Pill tono="alerta">Inactivo en el ERP</Pill>}
           </div>
           <dl className="datos">
             <dt>Código</dt><dd className="mono">{f.codigo}</dd>
             <dt>Nombre</dt><dd>{f.nombre}</dd>
             <dt>RIF</dt><dd>{f.rif ?? '—'}</dd>
-            <dt>Segmento</dt><dd>{f.segmento_nombre ?? (f.segmento ? `Formato viejo (${f.segmento})` : '—')}</dd>
             <dt>Dirección</dt><dd>{[f.direccion, f.ciudad].filter(Boolean).join(', ') || '—'}</dd>
             <dt>Teléfono</dt><dd>{f.telefono ?? '—'}</dd>
             <dt>Correo</dt><dd>{f.email ?? '—'}</dd>

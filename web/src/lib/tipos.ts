@@ -364,11 +364,23 @@ export interface Asignacion {
 export interface Notificacion {
   id: string
   proyecto_id: string | null
+  /** Aviso de un grupo económico (tranque por cartera, 0159). */
+  grupo_id?: string | null
   tipo: string
   titulo: string
   cuerpo: string | null
   leida: boolean
   created_at: string
+}
+
+/** Cuándo se trancó y destrancó un grupo económico (b2b_grupo_tranques, 0159). */
+export interface TranqueHistorial {
+  id: string
+  desde: string
+  hasta: string | null
+  motivos: string[]
+  saldo: number | null
+  vencido: number | null
 }
 
 export type SiNo = 'si' | 'no' | 'desconocido'

@@ -27,7 +27,7 @@ export default function Notificaciones() {
         {cargando ? (
           <Cargando />
         ) : !datos?.length ? (
-          <Vacio>Sin notificaciones. Te llegan cuando te asignan un proyecto, te mencionan o hay un traspaso por aprobar.</Vacio>
+          <Vacio>Sin notificaciones. Te llegan cuando te asignan un proyecto, te mencionan, hay un traspaso por aprobar o un grupo económico se tranca por cartera.</Vacio>
         ) : (
           <ul className="linea">
             {datos.map((n) => (
@@ -35,7 +35,11 @@ export default function Notificaciones() {
                 <span className="ico">{n.leida ? '·' : '●'}</span>
                 <div className="min0">
                   <div className="fila-entre">
-                    {n.tipo === 'segmento' ? (
+                    {n.grupo_id ? (
+                      <Link to={'/grupos/' + n.grupo_id} onClick={() => void marcar(n)}>
+                        {n.titulo}
+                      </Link>
+                    ) : n.tipo === 'segmento' ? (
                       <Link to={n.proyecto_id ? '/proyecto/' + n.proyecto_id + '?p=cliente' : '/erp'} onClick={() => void marcar(n)}>
                         {n.titulo}
                       </Link>

@@ -68,7 +68,8 @@
 - Clientes B2B del ERP (Andrea, 7/dic/2026; migración 0155): además de
   semillas y prospectos se trabajan como proyecto los clientes B2B de
   Profit que se hablan, no todos. B2B = segmento de 4 dígitos que no
-  empieza por 01 (redistribución, retail) o formato viejo de 2 dígitos.
+  empieza por 01 (redistribución, retail) o formato viejo de 2 dígitos;
+  los particulares (0601) no cuentan (Andrea, 7/dic/2026; migración 0160).
   Lista en "Clientes ERP" (`/erp`, quien lee todo) y radiografía en
   `/erp/:codigo` (`components/Radiografia.tsx`: ficha, compras, artículos,
   facturas, cartera, pagos), que también sale en la pestaña Cliente del

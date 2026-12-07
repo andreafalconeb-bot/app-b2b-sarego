@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase, ok } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
-import type { GrupoDetalle } from '../lib/tipos'
+import type { GrupoDetalle, TranqueHistorial } from '../lib/tipos'
 import { ESTADOS_COTIZACION } from '../lib/catalogos'
 import { codigoProyecto, dinero, fecha } from '../lib/formato'
 import { Campo, Cargando, ErrorMsg, Modal, Pill, Selector, Vacio, mensajeError, useCarga } from '../components/ui'
@@ -16,6 +16,10 @@ export default function GrupoPagina() {
   const [agregar, setAgregar] = useState(false)
   const [quitar, setQuitar] = useState<{ id: string; nombre: string } | null>(null)
   const { datos: d, error, cargando, recargar } = useCarga(async () => ok(await supabase.rpc('b2b_grupo_detalle', { p_grupo: id })) as GrupoDetalle, [id])
+  const { datos: historial } = useCarga(
+    async () => ok(await supabase.from('b2b_grupo_tranques').select('*').eq('grupo_id', id).order('desde', { ascending: false }).limit(20)) as TranqueHistorial[],
+    [id],
+  )
 
   if (cargando) return <Cargando />
   if (error) return <ErrorMsg error={error} />
@@ -121,6 +125,26 @@ export default function GrupoPagina() {
           </table>
         )}
       </section>
+
+      {!!historial?.length && (
+        <section className="tarjeta tabla-wrap" style={{ marginTop: 12 }}>
+          <h2>Historial de tranques</h2>
+          <p className="sec chico">Cada vez que el grupo se tranca o se destranca, el team de las empresas recibe un aviso y queda en su bitácora.</p>
+          <table>
+            <thead><tr><th>Desde</th><th>Hasta</th><th>Motivo</th><th className="num">Deuda</th></tr></thead>
+            <tbody>
+              {historial.map((h) => (
+                <tr key={h.id}>
+                  <td>{fecha(h.desde)}</td>
+                  <td>{h.hasta ? fecha(h.hasta) : <Pill tono="alerta">Sigue trancado</Pill>}</td>
+                  <td className="chico">{h.motivos.join('; ')}</td>
+                  <td className="num">{h.saldo != null ? dinero(h.saldo) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <EditarGrupo abierto={editar} g={d} onCerrar={() => setEditar(false)} onHecho={() => { setEditar(false); void recargar() }} />
       <AgregarEmpresa abierto={agregar} grupoId={g.id} onCerrar={() => setAgregar(false)} onHecho={() => { setAgregar(false); void recargar() }} />

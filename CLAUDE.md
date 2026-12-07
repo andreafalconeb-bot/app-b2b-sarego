@@ -98,5 +98,10 @@
   (`Cotizaciones.tsx`). Tranque por cartera: mora sobre los días de
   gracia en cualquier empresa o deuda sobre el límite del grupo; no deja
   aceptar cotizaciones. El despacho se tranca en Profit, no aquí. Aviso
-  en el proyecto y la radiografía (`components/Grupo.tsx`).
-
+  en el proyecto y la radiografía (`components/Grupo.tsx`). Aviso de
+  tranque (Andrea, 7/dic/2026; migración 0159): cuando un grupo
+  se tranca o se destranca, el team de cada empresa, los Administradores y
+  Crédito y cobranza reciben una notificación (`grupo_id`, lleva a
+  `/grupos/:id`) y queda en la bitácora. Lo revisa la sincronización de
+  cartera de cada noche y, al momento, cualquier cambio del grupo. El
+  historial está en la página del grupo (`b2b_grupo_tranques`).

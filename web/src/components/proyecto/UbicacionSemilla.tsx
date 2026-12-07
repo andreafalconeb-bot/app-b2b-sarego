@@ -15,7 +15,7 @@ const CLASIFICACION_ERP: Record<string, string> = { activo: 'activo', en_riesgo:
 export default function UbicacionSemilla({ proyecto, puedeEditar, onCambio }: { proyecto: Proyecto; puedeEditar: boolean; onCambio: () => Promise<void> }) {
   const { usuarios } = useSesion()
   const s = proyecto.semilla
-  const erp = s?.cliente_erp ?? null
+  const erp = s?.posible_cliente_erp ?? null
   const tieneCoord = proyecto.lat != null && proyecto.lng != null
   const erpCoord = erp && erp.lat != null && erp.lng != null
   const [marcando, setMarcando] = useState(false)
@@ -55,7 +55,7 @@ export default function UbicacionSemilla({ proyecto, puedeEditar, onCambio }: { 
       puntos.push([pos.lat, pos.lng])
     }
     if (erpCoord) {
-      L.marker([erp!.lat!, erp!.lng!], { icon: iconoErp() }).bindTooltip(`En Profit: ${erp!.nombre}`).addTo(capa)
+      L.marker([erp!.lat!, erp!.lng!], { icon: iconoErp() }).bindTooltip(`¿Será este de Profit? ${erp!.nombre}`).addTo(capa)
       puntos.push([erp!.lat!, erp!.lng!])
       if (pos) L.polyline([[pos.lat, pos.lng], [erp!.lat!, erp!.lng!]], { color: COLORES.cliente, weight: 2, dashArray: '4 4' }).addTo(capa)
     }

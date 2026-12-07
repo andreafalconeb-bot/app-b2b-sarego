@@ -6,6 +6,8 @@ import Login from './pages/Login'
 import CambiarClave from './pages/CambiarClave'
 import Inicio from './pages/Inicio'
 import Clientes from './pages/Clientes'
+import ClientesErp from './pages/ClientesErp'
+import ClienteErp from './pages/ClienteErp'
 import Prospectos from './pages/Prospectos'
 import Semillas from './pages/Semillas'
 import ProyectoPagina from './pages/Proyecto'
@@ -48,6 +50,8 @@ export default function App() {
         <Route path="/" element={<Inicio />} />
         <Route path="/prospectos" element={<Prospectos />} />
         <Route path="/clientes" element={<Clientes />} />
+        <Route path="/erp" element={<ClientesErp />} />
+        <Route path="/erp/:codigo" element={<ClienteErp />} />
         <Route path="/semillas" element={<Semillas />} />
         <Route path="/proyecto/:id" element={<ProyectoPagina />} />
         <Route path="/muestras" element={<Muestras />} />

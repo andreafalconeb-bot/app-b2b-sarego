@@ -99,9 +99,16 @@ const CLASIFICACION_ERP: Record<string, string> = {
   sin_compras: 'sin compras',
 }
 
+// Las semillas no se ligan solas al ERP (Andrea, 7/dic/2026): el parecido
+// por nombre trajo puros falsos. Solo un nombre casi idéntico cuenta como
+// "ya es cliente"; lo demás es una pista para revisar.
+function seguroEnErp(e: { similitud: number }) {
+  return e.similitud >= 0.95
+}
+
 function estadoResultado(r: ResultadoPlaces, elegidos: Set<string>, dups: Record<string, Duplicado[]>) {
   if (elegidos.has(r.googlePlaceId)) return 'elegida' as const
-  if (r.clienteErp) return 'cliente' as const
+  if (r.clienteErp && seguroEnErp(r.clienteErp)) return 'cliente' as const
   if ((dups[r.googlePlaceId] ?? []).length) return 'duplicada' as const
   return 'nueva' as const
 }
@@ -193,7 +200,7 @@ export default function Semillas() {
       if (e && e.latErp != null && e.lngErp != null) {
         L.polyline([[r.lat, r.lng], [e.latErp, e.lngErp]], { color: COLORES.cliente, weight: 2, dashArray: '4 4' }).addTo(capa)
         L.marker([e.latErp, e.lngErp], { icon: iconoErp() })
-          .bindTooltip(`<b>En Profit: ${escapar(e.nombreErp)}</b><br><small>${escapar(e.codigoSarego)} · ${escapar(e.direccionErp ?? '')}</small>`)
+          .bindTooltip(`<b>${seguroEnErp(e) ? 'En Profit' : '¿Será este de Profit?'}: ${escapar(e.nombreErp)}</b><br><small>${escapar(e.codigoSarego)} · ${escapar(e.direccionErp ?? '')}</small>`)
           .addTo(capa)
       }
     }
@@ -301,7 +308,7 @@ export default function Semillas() {
             lat: r.lat,
             lng: r.lng,
           },
-          cliente_erp: r.clienteErp
+          posible_cliente_erp: r.clienteErp
             ? {
                 codigo: r.clienteErp.codigoSarego,
                 nombre: r.clienteErp.nombreErp,
@@ -333,7 +340,7 @@ export default function Semillas() {
 
   if (!p.gestion) return <div className="aviso">El generador de semillas es de la oficina de prospectación y la gerencia.</div>
 
-  const nuevas = resultados.filter((r) => !r.clienteErp && !(dups[r.googlePlaceId] ?? []).length)
+  const nuevas = resultados.filter((r) => !(r.clienteErp && seguroEnErp(r.clienteErp)) && !(dups[r.googlePlaceId] ?? []).length)
 
   return (
     <>
@@ -485,7 +492,7 @@ export default function Semillas() {
                         {e && (
                           <div className="pila" style={{ gap: 2 }}>
                             <span>
-                              <Pill tono="ok">Ya es cliente en Profit</Pill>
+                              {seguroEnErp(e) ? <Pill tono="ok">Ya es cliente en Profit</Pill> : <Pill tono="ambar">¿Será este cliente de Profit? Revísalo</Pill>}
                             </span>
                             <b>{e.nombreErp}</b>
                             <span className="sec">

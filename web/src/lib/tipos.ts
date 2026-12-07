@@ -431,7 +431,9 @@ export interface Semilla {
     lat: number | null
     lng: number | null
   }
-  cliente_erp: ClienteErpSemilla | null
+  /** Parecido por nombre con un cliente del ERP: solo una pista, no liga
+   *  la cuenta (0155; antes se guardaba como cliente_erp y se ligaba sola). */
+  posible_cliente_erp?: ClienteErpSemilla | null
 }
 
 export interface ClienteErpSemilla {
@@ -442,4 +444,84 @@ export interface ClienteErpSemilla {
   direccion: string | null
   lat: number | null
   lng: number | null
+}
+
+/** Cliente B2B del ERP (b2b_clientes_erp, 0155): segmento de 4 dígitos que
+ *  no empieza por 01 o formato viejo de 2 dígitos. */
+export interface ClienteErpB2B {
+  cliente_erp_id: string
+  codigo: string
+  nombre: string
+  rif: string | null
+  ciudad: string | null
+  segmento: string
+  segmento_nombre: string
+  vendedor: string | null
+  inactivo: boolean
+  ultima_compra: string | null
+  monto_90d: number
+  monto_12m: number
+  saldo: number
+  vencido: number
+  max_dias_mora: number
+  sucursal_sugerida: string
+  proyecto_id: string | null
+  proyecto_numero: number | null
+  proyecto_etapa: string | null
+  cliente_activo: boolean | null
+}
+
+/** Todo lo que el ERP tiene del cliente (b2b_radiografia_cliente_erp, 0155). */
+export interface Radiografia {
+  ficha: {
+    cliente_erp_id: string
+    codigo: string
+    nombre: string
+    rif: string | null
+    direccion: string | null
+    ciudad: string | null
+    telefono: string | null
+    email: string | null
+    inactivo: boolean
+    segmento: string | null
+    segmento_nombre: string | null
+    es_b2b: boolean
+    vendedor_erp: { codigo: string; nombre: string; telefono: string | null; sucursal: string | null } | null
+    asesor_retail: { nombre: string | null; frecuencia_visita_dias: number | null } | null
+  }
+  compras: {
+    primera: string | null
+    ultima: string | null
+    monto_90d: number
+    monto_90d_anterior: number
+    monto_12m: number
+    monto_12m_anterior: number
+    monto_total: number
+    facturas_12m: number
+  }
+  por_mes: { mes: string; monto: number }[]
+  por_linea: Record<string, { ultima: string | null; monto_12m: number; monto_12m_anterior: number }>
+  articulos: { codigo: string | null; nombre: string | null; linea: string; unidades: number; monto: number; ultima: string }[]
+  facturas: { documento: string; fecha: string; renglones: number; monto: number; lineas: string | null }[]
+  cartera: {
+    saldo: number
+    vencido: number
+    por_vencer: number
+    max_dias_mora: number
+    documentos: {
+      documento: string
+      nro_doc: string
+      emision: string | null
+      vencimiento: string | null
+      dias_mora: number | null
+      moneda: string | null
+      total: number | null
+      saldo: number
+      vencido: number | null
+      vendedor: string | null
+    }[]
+  }
+  cobros: { cobro: string; fecha: string; moneda: string | null; monto: number | null; forma_pago: string | null; facturas: string | null }[]
+  proyecto: { id: string; numero: number; etapa: string; cliente_activo: boolean; responsable: string | null } | null
+  flota: { empresa_id: string; plan: string; activa: boolean; activos: number } | null
 }

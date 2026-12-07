@@ -65,3 +65,13 @@
   prospectador a cargo (`ProspectadorACargo.tsx`). La gestión ve
   "Seguimiento del equipo" en Inicio (`b2b_seguimiento_equipo`), con las
   gestiones que inició el cliente (`iniciativa`).
+- Clientes B2B del ERP (Andrea, 7/dic/2026; migración 0155): además de
+  semillas y prospectos se trabajan como proyecto los clientes B2B de
+  Profit que se hablan, no todos. B2B = segmento de 4 dígitos que no
+  empieza por 01 (redistribución, retail) o formato viejo de 2 dígitos.
+  Lista en "Clientes ERP" (`/erp`, quien lee todo) y radiografía en
+  `/erp/:codigo` (`components/Radiografia.tsx`: ficha, compras, artículos,
+  facturas, cartera, pagos), que también sale en la pestaña Cliente del
+  proyecto. "Abrir proyecto" (gestión) pide responsable y nota, y deja la
+  cuenta asignada y activada. Las Semillas no ligan solas al ERP: el
+  parecido de nombre es solo una pista (`posible_cliente_erp`).

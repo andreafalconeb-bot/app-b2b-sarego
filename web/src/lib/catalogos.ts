@@ -49,6 +49,7 @@ export const FUENTES: Mapa = {
   anuncios_empleo: 'Anuncios de empleo',
   proveedor_no_competidor: 'Proveedor no competidor',
   retail: 'Asesor retail',
+  cliente_erp: 'Cliente del ERP',
   otro: 'Otro',
 }
 

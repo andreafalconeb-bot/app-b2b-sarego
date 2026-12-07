@@ -1,0 +1,141 @@
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { supabase, ok } from '../lib/supabase'
+import { usePermisos, useSesion } from '../lib/sesion'
+import type { ClienteErpB2B } from '../lib/tipos'
+import { codigoProyecto, dinero, fecha } from '../lib/formato'
+import { Cargando, Campo, ErrorMsg, Pill, Selector, Vacio, useCarga } from '../components/ui'
+
+const MAXIMO = 200
+
+// Clientes B2B del ERP (Andrea, 7/dic/2026): además de las semillas y los
+// prospectos, la B2B trabaja como proyecto a los clientes B2B de Profit que
+// se hablan. Aquí se ven todos con su radiografía; el proyecto se abre solo
+// para los que se deciden. B2B = segmento de 4 dígitos que no empieza por 01
+// (01xx es redistribución, de la retail) o formato viejo de 2 dígitos.
+export default function ClientesErp() {
+  const p = usePermisos()
+  const { etapas } = useSesion()
+  const nav = useNavigate()
+  const [texto, setTexto] = useState('')
+  const [segmento, setSegmento] = useState('')
+  const [compras, setCompras] = useState('12m')
+  const [proyecto, setProyecto] = useState('')
+
+  const { datos, error, cargando } = useCarga(
+    async () => (ok(await supabase.rpc('b2b_clientes_erp')) as ClienteErpB2B[]) ?? [],
+    [],
+  )
+  const clientes = useMemo(() => datos ?? [], [datos])
+  const segmentos = useMemo(
+    () => Object.fromEntries([...new Map(clientes.map((c) => [c.segmento, `${c.segmento} · ${c.segmento_nombre}`])).entries()].sort()),
+    [clientes],
+  )
+  const nombreEtapa = (c: string | null) => etapas.find((e) => e.codigo === c)?.nombre ?? c ?? ''
+
+  const filtrados = clientes.filter((c) => {
+    const t = texto.trim().toLowerCase()
+    if (t && !`${c.nombre} ${c.rif ?? ''} ${c.codigo} ${c.ciudad ?? ''} ${c.vendedor ?? ''}`.toLowerCase().includes(t)) return false
+    if (segmento && c.segmento !== segmento) return false
+    if (compras === '12m' && !(c.monto_12m > 0)) return false
+    if (compras === '90d' && !(c.monto_90d > 0)) return false
+    if (compras === 'sin' && c.monto_12m > 0) return false
+    if (compras === 'cartera' && !(c.vencido > 0)) return false
+    if (proyecto === 'con' && !c.proyecto_id) return false
+    if (proyecto === 'sin' && c.proyecto_id) return false
+    return true
+  })
+
+  if (!p.leeTodo) {
+    return <div className="aviso">La lista de clientes del ERP es de la gerencia y la oficina. Los clientes que llevas los ves en Clientes.</div>
+  }
+
+  const conProyecto = clientes.filter((c) => c.proyecto_id).length
+  const compran = clientes.filter((c) => c.monto_12m > 0).length
+
+  return (
+    <>
+      <div className="titulo-pagina">
+        <div>
+          <h1>Clientes B2B del ERP</h1>
+          <div className="sec chico">
+            {clientes.length} cliente(s) B2B en Profit · {compran} compraron en los últimos 12 meses · {conProyecto} ya tienen proyecto
+          </div>
+        </div>
+      </div>
+
+      <div className="tarjeta" style={{ marginBottom: 12 }}>
+        <div className="grid grid-4">
+          <Campo etiqueta="Buscar">
+            <input id="erp-buscar" placeholder="Nombre, RIF, código, ciudad o vendedor" value={texto} onChange={(e) => setTexto(e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Segmento">
+            <Selector valor={segmento} onCambio={setSegmento} opciones={segmentos} vacio="Todos" />
+          </Campo>
+          <Campo etiqueta="Compras">
+            <Selector
+              valor={compras}
+              onCambio={setCompras}
+              opciones={{ '12m': 'Compraron en 12 meses', '90d': 'Compraron en 90 días', sin: 'Sin compras en 12 meses', cartera: 'Con saldo vencido' }}
+              vacio="Todos"
+            />
+          </Campo>
+          <Campo etiqueta="Proyecto">
+            <Selector valor={proyecto} onCambio={setProyecto} opciones={{ sin: 'Sin proyecto', con: 'Con proyecto' }} vacio="Todos" />
+          </Campo>
+        </div>
+      </div>
+
+      <ErrorMsg error={error} />
+      {cargando ? (
+        <Cargando />
+      ) : (
+        <div className="tarjeta tabla-wrap">
+          {filtrados.length === 0 ? <Vacio>No hay clientes con estos filtros.</Vacio> : (
+            <>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Cliente</th>
+                    <th>Segmento</th>
+                    <th>Vendedor ERP</th>
+                    <th className="num">12 meses</th>
+                    <th>Última compra</th>
+                    <th className="num">Vencido</th>
+                    <th>Proyecto</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtrados.slice(0, MAXIMO).map((c) => (
+                    <tr key={c.cliente_erp_id} className="clic" onClick={() => nav('/erp/' + encodeURIComponent(c.codigo))}>
+                      <td>
+                        <b>{c.nombre}</b>
+                        <div className="sec chico"><span className="mono">{c.codigo}</span>{c.rif ? ' · ' + c.rif : ''}{c.ciudad ? ' · ' + c.ciudad : ''}</div>
+                        {c.inactivo && <Pill tono="alerta">Inactivo en el ERP</Pill>}
+                      </td>
+                      <td className="chico">{c.segmento_nombre}</td>
+                      <td className="chico">{c.vendedor ?? '—'}</td>
+                      <td className="num">{c.monto_12m ? dinero(c.monto_12m) : <span className="sec">—</span>}</td>
+                      <td className="num">{fecha(c.ultima_compra)}</td>
+                      <td className="num">{c.vencido > 0 ? <Pill tono="critico">{dinero(c.vencido)}</Pill> : <span className="sec">—</span>}</td>
+                      <td>
+                        {c.proyecto_numero != null ? (
+                          <Pill tono={c.cliente_activo ? 'ok' : 'acento'}>{codigoProyecto(c.proyecto_numero)} · {nombreEtapa(c.proyecto_etapa)}</Pill>
+                        ) : (
+                          <span className="sec chico">Sin proyecto</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {filtrados.length > MAXIMO && (
+                <p className="sec chico">Se muestran los primeros {MAXIMO} de {filtrados.length} (los que más compran). Usa la búsqueda o los filtros para encontrar el resto.</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </>
+  )
+}

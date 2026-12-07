@@ -1,3 +1,4 @@
+import RadiografiaCliente from '../Radiografia'
 import { useEffect, useState } from 'react'
 import { supabase, ok } from '../../lib/supabase'
 import { usePermisos } from '../../lib/sesion'
@@ -58,7 +59,7 @@ export function ActivarCliente({ proyecto, abierto, onCerrar, onListo }: {
   onCerrar: () => void
   onListo: () => void
 }) {
-  const sugerido = proyecto.codigo_erp ?? proyecto.semilla?.cliente_erp?.codigo ?? ''
+  const sugerido = proyecto.codigo_erp ?? ''
   const [texto, setTexto] = useState('')
   const [candidatos, setCandidatos] = useState<CandidatoErp[]>([])
   const [buscando, setBuscando] = useState(false)
@@ -247,28 +248,9 @@ export default function ClientePestana({ proyecto, puedeEditar, recargarProyecto
       </div>
 
       {r && (
-        <div className="grid grid-2">
-          <div className="tarjeta">
-            <h2>Compras</h2>
-            <div className="grid grid-3">
-              <Dato t="Últimos 90 días" v={dinero(r.compras?.monto_90d ?? 0)} />
-              <Dato t="Últimos 12 meses" v={dinero(r.compras?.monto_12m ?? 0)} />
-              <Dato t="Última compra" v={fecha(r.compras?.ultima)} />
-            </div>
-            <BarrasMes datos={r.compras?.por_mes ?? []} />
-            <ComprasPorLinea proyecto={proyecto} porLinea={r.por_linea ?? {}} />
-          </div>
-          <div className="tarjeta">
-            <h2>Cartera y cobros</h2>
-            <div className="grid grid-3">
-              <Dato t="Saldo" v={dinero(r.cartera?.saldo ?? 0)} />
-              <Dato t="Vencido" v={dinero(r.cartera?.vencido ?? 0)} alerta={(r.cartera?.vencido ?? 0) > 0} />
-              <Dato t="Mora máxima" v={(r.cartera?.max_dias_mora ?? 0) + ' días'} alerta={(r.cartera?.max_dias_mora ?? 0) > 0} />
-            </div>
-            <p className="chico sec" style={{ marginBottom: 0 }}>
-              {numero(r.cartera?.documentos ?? 0)} documento(s) con saldo · último cobro: {r.ultimo_cobro ? `${fecha(r.ultimo_cobro.fecha)}, ${dinero(r.ultimo_cobro.monto)}` : '—'}
-            </p>
-          </div>
+        <div className="tarjeta">
+          <h2>Compras por línea y quién la lleva</h2>
+          <ComprasPorLinea proyecto={proyecto} porLinea={r.por_linea ?? {}} />
         </div>
       )}
 
@@ -297,6 +279,13 @@ export default function ClientePestana({ proyecto, puedeEditar, recargarProyecto
         </div>
       )}
 
+      {proyecto.codigo_erp && (
+        <>
+          <h2 style={{ margin: '8px 0 0' }}>Radiografía del ERP</h2>
+          <RadiografiaCliente codigo={proyecto.codigo_erp} sinFicha />
+        </>
+      )}
+
       {p.gestion && (
         <div className="fila" style={{ justifyContent: 'flex-end' }}>
           <button className="chico" onClick={() => setQuitar(true)}>Quitar activación</button>
@@ -312,21 +301,6 @@ function Dato({ t, v, alerta }: { t: string; v: string; alerta?: boolean }) {
     <div>
       <div className="sec chico">{t}</div>
       <div style={{ fontWeight: 600, color: alerta ? 'var(--critico)' : undefined }}>{v}</div>
-    </div>
-  )
-}
-
-function BarrasMes({ datos }: { datos: { mes: string; monto: number }[] }) {
-  if (!datos.length) return <p className="sec chico">Sin compras en los últimos 12 meses.</p>
-  const max = Math.max(...datos.map((d) => d.monto), 1)
-  return (
-    <div className="fila" style={{ alignItems: 'flex-end', gap: 4, height: 90, marginTop: 12 }} aria-label="Compras por mes">
-      {datos.map((d) => (
-        <div key={d.mes} title={`${d.mes}: ${dinero(d.monto)}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <div style={{ width: '100%', background: 'var(--acento)', borderRadius: 3, height: Math.max(2, (d.monto / max) * 70) }} />
-          <span className="sec" style={{ fontSize: '.65rem' }}>{d.mes.slice(5)}</span>
-        </div>
-      ))}
     </div>
   )
 }

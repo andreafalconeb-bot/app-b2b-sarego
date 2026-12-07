@@ -4,9 +4,11 @@ import { supabase, ok } from '../lib/supabase'
 import { usePermisos, useSesion } from '../lib/sesion'
 import type { ClienteErpB2B } from '../lib/tipos'
 import { codigoProyecto, dinero, fecha } from '../lib/formato'
+import { ThOrden, useOrden } from '../components/Orden'
 import { Cargando, Campo, ErrorMsg, Pill, Selector, Vacio, useCarga } from '../components/ui'
 
 const MAXIMO = 200
+const PAGINA = 1000
 
 // Clientes B2B del ERP (Andrea, 7/dic/2026): además de las semillas y los
 // prospectos, la B2B trabaja como proyecto a los clientes B2B de Profit que
@@ -22,18 +24,36 @@ export default function ClientesErp() {
   const [compras, setCompras] = useState('12m')
   const [proyecto, setProyecto] = useState('')
 
-  const { datos, error, cargando } = useCarga(
-    async () => (ok(await supabase.rpc('b2b_clientes_erp')) as ClienteErpB2B[]) ?? [],
-    [],
-  )
+  // La base entrega como máximo 1000 filas por consulta: se piden por páginas,
+  // ordenadas por código (único) para que ninguna se repita ni se pierda.
+  const { datos, error, cargando } = useCarga(async () => {
+    const todos: ClienteErpB2B[] = []
+    for (let desde = 0; ; desde += PAGINA) {
+      const parte = (ok(await supabase.rpc('b2b_clientes_erp').order('codigo').range(desde, desde + PAGINA - 1)) as ClienteErpB2B[]) ?? []
+      todos.push(...parte)
+      if (parte.length < PAGINA) return todos
+    }
+  }, [])
   const clientes = useMemo(() => datos ?? [], [datos])
   const segmentos = useMemo(
     () => Object.fromEntries([...new Map(clientes.map((c) => [c.segmento, `${c.segmento} · ${c.segmento_nombre}`])).entries()].sort()),
     [clientes],
   )
   const nombreEtapa = (c: string | null) => etapas.find((e) => e.codigo === c)?.nombre ?? c ?? ''
+  const orden = useOrden<ClienteErpB2B, 'nombre' | 'segmento' | 'vendedor' | 'monto' | 'ultima' | 'vencido' | 'proyecto'>(
+    {
+      nombre: (c) => c.nombre,
+      segmento: (c) => c.segmento_nombre,
+      vendedor: (c) => c.vendedor,
+      monto: (c) => c.monto_12m || null,
+      ultima: (c) => c.ultima_compra,
+      vencido: (c) => c.vencido || null,
+      proyecto: (c) => c.proyecto_numero,
+    },
+    'monto',
+  )
 
-  const filtrados = clientes.filter((c) => {
+  const filtrados = orden.ordenar(clientes).filter((c) => {
     const t = texto.trim().toLowerCase()
     if (t && !`${c.nombre} ${c.rif ?? ''} ${c.codigo} ${c.ciudad ?? ''} ${c.vendedor ?? ''}`.toLowerCase().includes(t)) return false
     if (segmento && c.segmento !== segmento) return false
@@ -96,13 +116,13 @@ export default function ClientesErp() {
               <table>
                 <thead>
                   <tr>
-                    <th>Cliente</th>
-                    <th>Segmento</th>
-                    <th>Vendedor ERP</th>
-                    <th className="num">12 meses</th>
-                    <th>Última compra</th>
-                    <th className="num">Vencido</th>
-                    <th>Proyecto</th>
+                    <ThOrden k="nombre" orden={orden}>Cliente</ThOrden>
+                    <ThOrden k="segmento" orden={orden}>Segmento</ThOrden>
+                    <ThOrden k="vendedor" orden={orden}>Vendedor ERP</ThOrden>
+                    <ThOrden k="monto" orden={orden} num primero="desc">12 meses</ThOrden>
+                    <ThOrden k="ultima" orden={orden} primero="desc">Última compra</ThOrden>
+                    <ThOrden k="vencido" orden={orden} num primero="desc">Vencido</ThOrden>
+                    <ThOrden k="proyecto" orden={orden} primero="desc">Proyecto</ThOrden>
                   </tr>
                 </thead>
                 <tbody>
@@ -130,7 +150,7 @@ export default function ClientesErp() {
                 </tbody>
               </table>
               {filtrados.length > MAXIMO && (
-                <p className="sec chico">Se muestran los primeros {MAXIMO} de {filtrados.length} (los que más compran). Usa la búsqueda o los filtros para encontrar el resto.</p>
+                <p className="sec chico">Se muestran los primeros {MAXIMO} de {filtrados.length} según el orden elegido. Usa la búsqueda o los filtros para encontrar el resto.</p>
               )}
             </>
           )}

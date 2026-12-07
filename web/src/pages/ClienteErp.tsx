@@ -118,7 +118,7 @@ function AbrirProyecto({ r, abierto, onCerrar }: { r: Radiografia; abierto: bool
       ) : (
         <>
           <p className="chico" style={{ margin: 0 }}>
-            Queda en <b>Clientes con seguimiento</b> (etapa Cuenta ganada), ligado a su ficha del ERP, con agenda de contacto (cada 30 días) y revisión (cada 90), y su empresa en <b>Flota SAREGO</b>. Después puedes sumar al equipo: responsable de neumáticos y personas que siguen la cuenta.
+            Queda en <b>Clientes con seguimiento</b> (etapa Cuenta ganada), ligado a su ficha del ERP, con agenda de contacto (cada 30 días) y revisión (cada 90), y su empresa en <b>Flota SAREGO</b>. Después puedes sumar al team: responsable de neumáticos y personas que siguen la cuenta.
           </p>
           <Campo etiqueta="Responsable de la cuenta *">
             <select id="abrir-resp" value={responsable} onChange={(e) => setResponsable(e.target.value)}>

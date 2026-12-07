@@ -83,4 +83,10 @@
   seguimiento" en el menú). Cambio de segmento desde el detalle del
   cliente (`components/Segmento.tsx`, migración 0156): lo pide el equipo
   con motivo y lo aprueba el Administrador.
+- Sucursales de la persona (Andrea, 7/dic/2026; migración 0157): todas
+  (lista vacía) o una selección, en Team (`ElegirSucursales` en
+  `pages/Equipo.tsx`). No limita lo que ve; sirve para sugerir
+  asignaciones. La sección del personal se llama **Team** en pantalla
+  (ruta `/equipo`), para no confundirla con los equipos (activos) del
+  cliente: "Team de la cuenta", "Seguimiento del team".
 

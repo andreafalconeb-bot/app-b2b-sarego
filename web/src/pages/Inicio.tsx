@@ -116,7 +116,7 @@ export default function Inicio() {
       <div className="titulo-pagina" style={{ marginBottom: 0 }}>
         <div>
           <h1>Hola, {yo?.nombre.split(' ')[0]}</h1>
-          <div className="sec chico">{p.leeTodo ? 'Vista de todo el equipo B2B' : 'Tus cuentas y lo que te compartieron'}</div>
+          <div className="sec chico">{p.leeTodo ? 'Vista de todo el team B2B' : 'Tus cuentas y lo que te compartieron'}</div>
         </div>
         <Link to="/prospectos" className="boton primario">Ver prospectos</Link>
       </div>
@@ -191,7 +191,7 @@ export default function Inicio() {
 
         {p.leeTodo ? (
           <section className="tarjeta pila min0">
-            <h2>Seguimiento del equipo</h2>
+            <h2>Seguimiento del team</h2>
             <p className="sec chico" style={{ margin: 0 }}>
               La cuenta es de SAREGO: se sigue por agenda, no cuando el cliente llama. Contactos y revisiones vencidos cuentan contra el responsable.
             </p>

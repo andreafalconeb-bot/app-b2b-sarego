@@ -337,7 +337,7 @@ function Agenda({ proyecto, puedeEditar, recargarProyecto }: PropsPestana) {
     <div className="tarjeta">
       <h2>Agenda de contacto</h2>
       <p className="sec chico">
-        Automática: cada persona del equipo (el responsable de la cuenta y, si los hay, los de cada línea) tiene su contacto como compromiso. La gestión que registras corre el tuyo; al cumplir uno, sale el siguiente. La revisión de resultados es del responsable de la cuenta.
+        Automática: cada persona del team (el responsable de la cuenta y, si los hay, los de cada línea) tiene su contacto como compromiso. La gestión que registras corre el tuyo; al cumplir uno, sale el siguiente. La revisión de resultados es del responsable de la cuenta.
       </p>
       <dl className="datos">
         <dt>Próximo contacto</dt><dd>{proxima(proyecto.proximo_contacto)}</dd>

@@ -42,7 +42,7 @@ const PESTANAS = [
   ['equipos', 'Equipos y muestras'],
   ['cotizaciones', 'Cotizaciones'],
   ['pilotos', 'Pilotos y mediciones'],
-  ['equipo', 'Equipo de la cuenta'],
+  ['equipo', 'Team de la cuenta'],
 ] as const
 
 export default function ProyectoPagina() {
@@ -134,7 +134,7 @@ export default function ProyectoPagina() {
               <button className="chico" onClick={() => setActivar(true)}>Pasar a Cliente con seguimiento</button>
             )}
             {!proyecto.cliente_activo_at && puedeEditar && !proyecto.responsable_id && (
-              <span className="chico sec">Para activarlo como cliente, primero asígnale un responsable en Equipo de la cuenta.</span>
+              <span className="chico sec">Para activarlo como cliente, primero asígnale un responsable en Team de la cuenta.</span>
             )}
             <span className="chico sec" title="Pon esta dirección en copia (CC) y el correo queda en el expediente">
               Correo del expediente: <span className="mono">{correo}</span>{' '}

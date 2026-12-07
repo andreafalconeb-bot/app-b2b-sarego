@@ -280,7 +280,7 @@ function NuevoComentario({ proyectoId, yo, onHecho }: { proyectoId: string; yo: 
   return (
     <section className="tarjeta pila">
       <h2>Comentar</h2>
-      <textarea id="c-texto" placeholder="Para el equipo: dudas, avances, pedidos…" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <textarea id="c-texto" placeholder="Para el team: dudas, avances, pedidos…" value={texto} onChange={(e) => setTexto(e.target.value)} />
       <Campo etiqueta="Mencionar (les llega una notificación)">
         <select
           id="c-mencion"

@@ -37,7 +37,7 @@ export default function App() {
       <div className="contenido" style={{ maxWidth: 520 }}>
         <div className="tarjeta pila">
           <h1>Sin acceso a la app B2B</h1>
-          <p className="sec">Tu cuenta ({session.user.email}) existe, pero todavía no tiene un rol B2B. Pídele al Administrador de la B2B que te asigne tu rol desde la sección Equipo.</p>
+          <p className="sec">Tu cuenta ({session.user.email}) existe, pero todavía no tiene un rol B2B. Pídele al Administrador de la B2B que te asigne tu rol desde la sección Team.</p>
           <div><button onClick={() => void salir()}>Salir</button></div>
         </div>
       </div>

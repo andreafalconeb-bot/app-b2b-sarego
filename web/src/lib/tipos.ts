@@ -16,7 +16,8 @@ export interface UsuarioB2B {
   user_id: string
   nombre: string
   rol: Rol
-  sucursal: string | null
+  /** Vacío = todas las sucursales (migración 0157). */
+  sucursales: string[]
   zonas: string[]
   especialidades: string[]
   activo: boolean

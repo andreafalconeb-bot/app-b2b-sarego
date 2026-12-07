@@ -124,7 +124,7 @@ export default function InvestigacionIA({ proyecto, puedeEditar, recargarProyect
               Busca lo público en la web (su página, publicaciones de redes que aparecen en buscadores, empleos, noticias) y lo clasifica con el método del curso 06. Todo es una sugerencia: tú decides qué pasa a la ficha.
             </p>
           </div>
-          <span className={'pill ' + (sinPresupuesto ? 'critico' : '')} title="Gasto de la IA en el mes, de todo el equipo">
+          <span className={'pill ' + (sinPresupuesto ? 'critico' : '')} title="Gasto de la IA en el mes, de todo el team">
             Mes: {usd(gasto)} de {usd(tope)}
           </span>
         </div>
@@ -142,7 +142,7 @@ export default function InvestigacionIA({ proyecto, puedeEditar, recargarProyect
             </span>
           </div>
         )}
-        {sinPresupuesto && <div className="aviso alerta chico">Se alcanzó el tope de gasto del mes: se sigue investigando gratis, pero ya no con Claude. El gerente puede subir el tope en Equipo → Ajustes.</div>}
+        {sinPresupuesto && <div className="aviso alerta chico">Se alcanzó el tope de gasto del mes: se sigue investigando gratis, pero ya no con Claude. El gerente puede subir el tope en Team → Ajustes.</div>}
         <ErrorMsg error={errCarga ?? error} />
         {msg && <div className="aviso ok">{msg}</div>}
         {pregunta && puedeEditar && (

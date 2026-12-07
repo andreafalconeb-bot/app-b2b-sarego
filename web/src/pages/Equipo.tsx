@@ -10,11 +10,11 @@ import type { Limite } from '../lib/semaforo'
 export default function Equipo() {
   const p = usePermisos()
   const [pestana, setPestana] = useState<'personas' | 'etapas' | 'limites' | 'config'>('personas')
-  if (!p.gerente) return <div className="aviso">Solo el Administrador de la B2B administra el equipo.</div>
+  if (!p.gerente) return <div className="aviso">Solo el Administrador de la B2B administra el team.</div>
   return (
     <>
       <div className="titulo-pagina">
-        <h1>Equipo y configuración</h1>
+        <h1>Team y configuración</h1>
       </div>
       <div className="pestanas" role="tablist">
         {([['personas', 'Personas y roles'], ['etapas', 'Etapas y curso'], ['limites', 'Límites del semáforo'], ['config', 'Ajustes']] as const).map(([k, t]) => (
@@ -66,7 +66,7 @@ function Personas() {
                 <tr key={u.user_id}>
                   <td>{u.nombre} {!u.activo && <Pill>Inactivo</Pill>}</td>
                   <td>{ROLES[u.rol]}</td>
-                  <td>{etiqueta(SUCURSALES, u.sucursal)}</td>
+                  <td>{textoSucursales(u.sucursales)}</td>
                   <td className="chico">{[...(u.especialidades ?? []).map((e) => SEGMENTOS[e] ?? e), ...(u.zonas ?? [])].join(', ') || '—'}</td>
                   <td><button className="chico" onClick={() => setEditando(u)}>Editar</button></td>
                 </tr>
@@ -103,6 +103,42 @@ function Personas() {
   )
 }
 
+/** "Todas" o la lista de sucursales elegidas. */
+function textoSucursales(s: string[] | null | undefined) {
+  return !s?.length ? 'Todas' : s.slice().sort().map((x) => etiqueta(SUCURSALES, x)).join(', ')
+}
+
+/** Todas las sucursales (lista vacía) o una selección. */
+function ElegirSucursales({ valor, onCambio }: { valor: string[]; onCambio: (v: string[]) => void }) {
+  const [algunas, setAlgunas] = useState(valor.length > 0)
+  const [previo, setPrevio] = useState(valor)
+  if (valor !== previo) {
+    setPrevio(valor)
+    if (valor.length > 0) setAlgunas(true)
+  }
+  return (
+    <fieldset className="pila" style={{ border: 0, padding: 0, margin: 0 }}>
+      <legend className="sec chico">Sucursales</legend>
+      <label className="check">
+        <input type="radio" checked={!algunas} onChange={() => { setAlgunas(false); onCambio([]) }} /> Todas
+      </label>
+      <label className="check">
+        <input type="radio" checked={algunas} onChange={() => setAlgunas(true)} /> Solo algunas
+      </label>
+      {algunas && (
+        <div className="pila" style={{ paddingLeft: '1.5rem' }}>
+          {Object.entries(SUCURSALES).map(([k, v]) => (
+            <label key={k} className="check">
+              <input type="checkbox" checked={valor.includes(k)} onChange={(e) => onCambio(e.target.checked ? [...valor, k] : valor.filter((x) => x !== k))} /> {v}
+            </label>
+          ))}
+          {!valor.length && <span className="sec chico">Si no marcas ninguna, quedan todas.</span>}
+        </div>
+      )}
+    </fieldset>
+  )
+}
+
 interface ResultadoCuenta {
   ok: boolean
   estado: 'nueva' | 'convertida' | 'existente'
@@ -114,7 +150,7 @@ interface ResultadoCuenta {
 
 /** Crea la cuenta (o convierte la de un cliente de Flota) con la Edge Function b2b-crear-usuario. */
 function CrearCuenta({ onHecho }: { onHecho: () => Promise<void> }) {
-  const vacio = { nombre: '', email: '', rol: '', sucursal: '', reenviarClave: false }
+  const vacio = { nombre: '', email: '', rol: '', sucursales: [] as string[], reenviarClave: false }
   const [f, setF] = useState(vacio)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -125,7 +161,7 @@ function CrearCuenta({ onHecho }: { onHecho: () => Promise<void> }) {
     if (!f.nombre.trim() || !f.email.trim()) return setError('Pon el nombre y el correo.')
     setEnviando(true)
     const { data, error } = await supabase.functions.invoke('b2b-crear-usuario', {
-      body: { nombre: f.nombre.trim(), email: f.email.trim(), rol: f.rol || null, sucursal: f.sucursal || null, reenviarClave: f.reenviarClave },
+      body: { nombre: f.nombre.trim(), email: f.email.trim(), rol: f.rol || null, sucursales: f.sucursales, reenviarClave: f.reenviarClave },
     })
     setEnviando(false)
     if (error) {
@@ -150,7 +186,7 @@ function CrearCuenta({ onHecho }: { onHecho: () => Promise<void> }) {
       <Campo etiqueta="Nombre y apellido"><input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></Campo>
       <Campo etiqueta="Correo"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Campo>
       <Campo etiqueta="Rol"><Selector valor={f.rol} onCambio={(v) => setF({ ...f, rol: v })} opciones={Object.fromEntries(Object.entries(ROLES).filter(([k]) => k !== 'cliente'))} vacio="Lo asigno después" /></Campo>
-      {f.rol && <Campo etiqueta="Sucursal"><Selector valor={f.sucursal} onCambio={(v) => setF({ ...f, sucursal: v })} opciones={SUCURSALES} vacio="Caracas" /></Campo>}
+      {f.rol && <ElegirSucursales valor={f.sucursales} onCambio={(v) => setF({ ...f, sucursales: v })} />}
       <label className="check chico">
         <input type="checkbox" checked={f.reenviarClave} onChange={(e) => setF({ ...f, reenviarClave: e.target.checked })} /> Si ya tiene cuenta, mandarle una clave provisional nueva
       </label>
@@ -180,7 +216,7 @@ function EditarPersona({ u, onCerrar, onHecho }: { u: (Partial<UsuarioB2B> & { n
     const fila = {
       user_id: f.user_id,
       rol: f.rol,
-      sucursal: f.sucursal || null,
+      sucursales: f.sucursales ?? [],
       zonas: zonas.split(',').map((z) => z.trim()).filter(Boolean),
       especialidades: f.especialidades ?? [],
       activo: f.activo ?? true,
@@ -205,8 +241,8 @@ function EditarPersona({ u, onCerrar, onHecho }: { u: (Partial<UsuarioB2B> & { n
         <Campo etiqueta="Rol">
           <Selector valor={f.rol} onCambio={(v) => { setF({ ...f, rol: v as Rol }); if (v === 'cliente') void cargarProyectos() }} opciones={ROLES} />
         </Campo>
-        <Campo etiqueta="Sucursal"><Selector valor={f.sucursal} onCambio={(v) => setF({ ...f, sucursal: v })} opciones={SUCURSALES} vacio="Todas" /></Campo>
       </div>
+      <ElegirSucursales valor={f.sucursales ?? []} onCambio={(v) => setF({ ...f, sucursales: v })} />
       {f.rol === 'cliente' && (
         <Campo etiqueta="Cuenta del portal">
           <select value={clienteProyecto} onChange={(e) => setClienteProyecto(e.target.value)}>

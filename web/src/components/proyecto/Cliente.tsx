@@ -116,7 +116,7 @@ export function ActivarCliente({ proyecto, abierto, onCerrar, onListo }: {
   return (
     <Modal
       abierto={abierto}
-      titulo="Activar como cliente"
+      titulo="Pasar a Cliente con seguimiento"
       onCerrar={onCerrar}
       pie={
         aviso ? (
@@ -208,7 +208,7 @@ export default function ClientePestana({ proyecto, puedeEditar, recargarProyecto
         <p className="sec">
           Cuando compre (o si ya compra en Profit), actívalo con su código del ERP para darle seguimiento como cliente: agenda de contacto automática, compras, cartera y su empresa en Flota SAREGO.
         </p>
-        {puedeEditar && <button className="primario" onClick={() => setActivar(true)}>Activar como cliente</button>}
+        {puedeEditar && <button className="primario" onClick={() => setActivar(true)}>Pasar a Cliente con seguimiento</button>}
         <ActivarCliente proyecto={proyecto} abierto={activar} onCerrar={() => setActivar(false)} onListo={() => { setActivar(false); void recargarProyecto() }} />
       </div>
     )

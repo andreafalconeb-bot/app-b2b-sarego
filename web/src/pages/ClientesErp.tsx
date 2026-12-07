@@ -7,6 +7,18 @@ import { codigoProyecto, dinero, fecha } from '../lib/formato'
 import { ThOrden, useOrden } from '../components/Orden'
 import { Cargando, Campo, ErrorMsg, Pill, Selector, Vacio, useCarga } from '../components/ui'
 
+interface SolicitudPendiente {
+  id: string
+  codigo: string
+  cliente: string
+  anterior: string | null
+  nuevo: string
+  nuevo_nombre: string | null
+  motivo: string
+  solicitado_por: string | null
+  created_at: string
+}
+
 const MAXIMO = 200
 const PAGINA = 1000
 
@@ -66,6 +78,11 @@ export default function ClientesErp() {
     return true
   })
 
+  const pendientes = useCarga(
+    async () => (ok(await supabase.rpc('b2b_solicitudes_segmento_pendientes')) as SolicitudPendiente[]) ?? [],
+    [],
+  )
+
   if (!p.leeTodo) {
     return <div className="aviso">La lista de clientes del ERP es de la gerencia y la oficina. Los clientes que llevas los ves en Clientes.</div>
   }
@@ -79,10 +96,32 @@ export default function ClientesErp() {
         <div>
           <h1>Clientes B2B del ERP</h1>
           <div className="sec chico">
-            {clientes.length} cliente(s) B2B en Profit · {compran} compraron en los últimos 12 meses · {conProyecto} ya tienen proyecto
+            {clientes.length} cliente(s) B2B en Profit · {compran} compraron en los últimos 12 meses · {conProyecto} ya están en seguimiento
           </div>
         </div>
       </div>
+
+      {(pendientes.datos ?? []).length > 0 && (
+        <div className="tarjeta" style={{ marginBottom: 12 }}>
+          <h2>Cambios de segmento por aprobar ({pendientes.datos!.length})</h2>
+          <div className="tabla-wrap">
+            <table>
+              <thead><tr><th>Cliente</th><th>Cambio</th><th>Motivo</th><th>Pidió</th></tr></thead>
+              <tbody>
+                {pendientes.datos!.map((s) => (
+                  <tr key={s.id} className="clic" onClick={() => nav('/erp/' + encodeURIComponent(s.codigo))}>
+                    <td><b>{s.cliente}</b><div className="sec chico mono">{s.codigo}</div></td>
+                    <td className="chico">{s.anterior ?? '—'} → <b>{s.nuevo} · {s.nuevo_nombre}</b></td>
+                    <td className="chico">{s.motivo}</td>
+                    <td className="chico">{s.solicitado_por ?? '—'}<div className="sec">{fecha(s.created_at)}</div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="sec chico" style={{ margin: 0 }}>{p.gerente ? 'Ábrelo para aprobarlo o rechazarlo.' : 'Los aprueba el Administrador de la B2B.'}</p>
+        </div>
+      )}
 
       <div className="tarjeta" style={{ marginBottom: 12 }}>
         <div className="grid grid-4">
@@ -100,8 +139,8 @@ export default function ClientesErp() {
               vacio="Todos"
             />
           </Campo>
-          <Campo etiqueta="Proyecto">
-            <Selector valor={proyecto} onCambio={setProyecto} opciones={{ sin: 'Sin proyecto', con: 'Con proyecto' }} vacio="Todos" />
+          <Campo etiqueta="Seguimiento">
+            <Selector valor={proyecto} onCambio={setProyecto} opciones={{ sin: 'Sin seguimiento', con: 'Con seguimiento' }} vacio="Todos" />
           </Campo>
         </div>
       </div>
@@ -122,7 +161,7 @@ export default function ClientesErp() {
                     <ThOrden k="monto" orden={orden} num primero="desc">12 meses</ThOrden>
                     <ThOrden k="ultima" orden={orden} primero="desc">Última compra</ThOrden>
                     <ThOrden k="vencido" orden={orden} num primero="desc">Vencido</ThOrden>
-                    <ThOrden k="proyecto" orden={orden} primero="desc">Proyecto</ThOrden>
+                    <ThOrden k="proyecto" orden={orden} primero="desc">Seguimiento</ThOrden>
                   </tr>
                 </thead>
                 <tbody>
@@ -142,7 +181,7 @@ export default function ClientesErp() {
                         {c.proyecto_numero != null ? (
                           <Pill tono={c.cliente_activo ? 'ok' : 'acento'}>{codigoProyecto(c.proyecto_numero)} · {nombreEtapa(c.proyecto_etapa)}</Pill>
                         ) : (
-                          <span className="sec chico">Sin proyecto</span>
+                          <span className="sec chico">—</span>
                         )}
                       </td>
                     </tr>

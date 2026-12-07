@@ -37,20 +37,20 @@ export default function ClienteErp() {
         <div>
           {pr ? (
             <Link className="boton primario" to={`/proyecto/${pr.id}?p=cliente`}>
-              Ir al proyecto {codigoProyecto(pr.numero)} · {nombreEtapa}
+              {pr.cliente_activo ? 'Ver su seguimiento' : 'Ver su cuenta'} {codigoProyecto(pr.numero)} · {nombreEtapa}
             </Link>
           ) : p.gestion && r.ficha.es_b2b ? (
-            <button className="primario" onClick={() => setAbrir(true)}>Abrir proyecto</button>
+            <button className="primario" onClick={() => setAbrir(true)}>Pasar a Cliente con seguimiento</button>
           ) : null}
         </div>
       </div>
       {pr && (
         <div className="aviso" style={{ marginBottom: 12 }}>
-          Ya se trabaja en el proyecto {codigoProyecto(pr.numero)}{pr.responsable ? `, responsable ${pr.responsable}` : ''}. Todo lo que se haga con este cliente va en su bitácora.
+          Ya está en seguimiento como {codigoProyecto(pr.numero)}{pr.responsable ? `, responsable ${pr.responsable}` : ''}. Todo lo que se haga con este cliente va en su bitácora.
         </div>
       )}
       {!pr && !p.gestion && (
-        <div className="aviso" style={{ marginBottom: 12 }}>Todavía no tiene proyecto. Lo abre el Administrador o el Prospectador cuando se decida trabajarlo.</div>
+        <div className="aviso" style={{ marginBottom: 12 }}>Todavía no está en seguimiento. Lo pasa el Administrador o el Prospectador cuando se decide trabajarlo.</div>
       )}
       <RadiografiaVista r={r} />
       <AbrirProyecto r={r} abierto={abrir} onCerrar={() => setAbrir(false)} />
@@ -79,14 +79,14 @@ function AbrirProyecto({ r, abierto, onCerrar }: { r: Radiografia; abierto: bool
   const guardar = async () => {
     setError(null)
     if (!responsable) return setError('Elige quién es el responsable de la cuenta.')
-    if (!nota.trim()) return setError('Escribe por qué se abre el proyecto: lo que se habló y qué se busca.')
+    if (!nota.trim()) return setError('Escribe por qué pasa a seguimiento: lo que se habló y qué se busca.')
     setGuardando(true)
     try {
       const x = ok(
         await supabase.rpc('b2b_abrir_proyecto_erp', { p_codigo: r.ficha.codigo, p_responsable: responsable, p_sucursal: sucursal, p_nota: nota.trim() }),
       ) as { proyecto_id: string; numero: number; flota_error: string | null }
       if (x.flota_error) {
-        setAviso({ id: x.proyecto_id, texto: `Se abrió ${codigoProyecto(x.numero)}, pero no se pudo crear su empresa en Flota: ${x.flota_error} Puedes repetirlo desde Equipos y muestras.` })
+        setAviso({ id: x.proyecto_id, texto: `Quedó en seguimiento como ${codigoProyecto(x.numero)}, pero no se pudo crear su empresa en Flota: ${x.flota_error} Puedes repetirlo desde Equipos y muestras.` })
       } else {
         nav(`/proyecto/${x.proyecto_id}?p=cliente`)
       }
@@ -100,15 +100,15 @@ function AbrirProyecto({ r, abierto, onCerrar }: { r: Radiografia; abierto: bool
   return (
     <Modal
       abierto={abierto}
-      titulo={`Abrir proyecto: ${r.ficha.nombre}`}
+      titulo={`Cliente con seguimiento: ${r.ficha.nombre}`}
       onCerrar={onCerrar}
       pie={
         aviso ? (
-          <button className="primario" onClick={() => nav(`/proyecto/${aviso.id}?p=cliente`)}>Ir al proyecto</button>
+          <button className="primario" onClick={() => nav(`/proyecto/${aviso.id}?p=cliente`)}>Ver su seguimiento</button>
         ) : (
           <>
             <button onClick={onCerrar}>Cancelar</button>
-            <button className="primario" disabled={guardando} onClick={() => void guardar()}>{guardando ? 'Abriendo…' : 'Abrir proyecto'}</button>
+            <button className="primario" disabled={guardando} onClick={() => void guardar()}>{guardando ? 'Guardando…' : 'Pasar a Cliente con seguimiento'}</button>
           </>
         )
       }
@@ -118,7 +118,7 @@ function AbrirProyecto({ r, abierto, onCerrar }: { r: Radiografia; abierto: bool
       ) : (
         <>
           <p className="chico" style={{ margin: 0 }}>
-            El proyecto queda como <b>Cuenta ganada</b>, ligado a su ficha del ERP, con agenda de contacto (cada 30 días) y revisión (cada 90), y su empresa en <b>Flota SAREGO</b>. Después puedes sumar al equipo: responsable de neumáticos y personas que siguen la cuenta.
+            Queda en <b>Clientes con seguimiento</b> (etapa Cuenta ganada), ligado a su ficha del ERP, con agenda de contacto (cada 30 días) y revisión (cada 90), y su empresa en <b>Flota SAREGO</b>. Después puedes sumar al equipo: responsable de neumáticos y personas que siguen la cuenta.
           </p>
           <Campo etiqueta="Responsable de la cuenta *">
             <select id="abrir-resp" value={responsable} onChange={(e) => setResponsable(e.target.value)}>
@@ -129,7 +129,7 @@ function AbrirProyecto({ r, abierto, onCerrar }: { r: Radiografia; abierto: bool
           <Campo etiqueta="Sucursal">
             <Selector valor={sucursal} onCambio={setSucursal} opciones={SUCURSALES} />
           </Campo>
-          <Campo etiqueta="Por qué se abre (lo que se habló) *">
+          <Campo etiqueta="Por qué pasa a seguimiento (lo que se habló) *">
             <textarea id="abrir-nota" rows={4} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej.: proyecto conjunto de lubricantes y neumáticos para su flota de Guayana; queremos subir su consumo y ordenar la cartera." />
           </Campo>
           <p className="sec chico" style={{ margin: 0 }}>La nota queda como la primera entrada de la bitácora, a tu nombre.</p>

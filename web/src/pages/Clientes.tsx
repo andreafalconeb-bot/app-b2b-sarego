@@ -66,7 +66,7 @@ export default function Clientes() {
     <>
       <div className="titulo-pagina">
         <div>
-          <h1>Clientes activos</h1>
+          <h1>Clientes con seguimiento</h1>
           <div className="sec chico">
             {clientes.length} cliente(s) · {vencidos} con contacto vencido · {semana} para esta semana
             {!p.leeTodo && ' · ves tus clientes y los que te compartieron'}
@@ -103,7 +103,7 @@ export default function Clientes() {
         <Cargando />
       ) : clientes.length === 0 ? (
         <div className="tarjeta">
-          <Vacio>Todavía no hay clientes activos. Abre un prospecto y usa "Activar como cliente" con su código del ERP.</Vacio>
+          <Vacio>Todavía no hay clientes con seguimiento. Pásalos desde un prospecto ("Pasar a Cliente con seguimiento") o desde Clientes ERP.</Vacio>
         </div>
       ) : (
         <div className="tarjeta tabla-wrap">

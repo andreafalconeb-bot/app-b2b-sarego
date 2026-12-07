@@ -59,7 +59,7 @@ export default function Layout() {
         <nav>
           <NavLink to="/" end>Inicio</NavLink>
           <NavLink to="/prospectos">Prospectos</NavLink>
-          <NavLink to="/clientes">Clientes</NavLink>
+          <NavLink to="/clientes">Con seguimiento</NavLink>
           {p.leeTodo && <NavLink to="/erp">Clientes ERP</NavLink>}
           {p.gestion && <NavLink to="/semillas">Semillas</NavLink>}
           <NavLink to="/muestras">Muestras</NavLink>

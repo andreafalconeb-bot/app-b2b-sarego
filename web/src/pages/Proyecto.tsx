@@ -108,7 +108,7 @@ export default function ProyectoPagina() {
             <div className="fila">
               <span className="mono sec">{proyecto.codigo}</span>
               <Pill tono={proyecto.etapa_fase === 'oficina' ? 'ambar' : proyecto.etapa === 'perdido' ? 'critico' : 'acento'}>{proyecto.etapa_nombre}</Pill>
-              {proyecto.cliente_activo_at && <Pill tono="ok">Cliente activo · {proyecto.codigo_erp}</Pill>}
+              {proyecto.cliente_activo_at && <Pill tono="ok">Cliente con seguimiento · {proyecto.codigo_erp}</Pill>}
               {proyecto.estancado && <Pill tono="alerta">Estancado</Pill>}
               {proyecto.muestras_criticas_abiertas > 0 && <Pill tono="critico">{proyecto.muestras_criticas_abiertas} muestra(s) crítica(s)</Pill>}
               {!puedeEditar && <Pill>Solo lectura</Pill>}
@@ -131,7 +131,7 @@ export default function ProyectoPagina() {
               </span>
             ))}
             {!proyecto.cliente_activo_at && puedeEditar && proyecto.responsable_id && (
-              <button className="chico" onClick={() => setActivar(true)}>Activar como cliente</button>
+              <button className="chico" onClick={() => setActivar(true)}>Pasar a Cliente con seguimiento</button>
             )}
             {!proyecto.cliente_activo_at && puedeEditar && !proyecto.responsable_id && (
               <span className="chico sec">Para activarlo como cliente, primero asígnale un responsable en Equipo de la cuenta.</span>

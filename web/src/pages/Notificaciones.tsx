@@ -35,7 +35,11 @@ export default function Notificaciones() {
                 <span className="ico">{n.leida ? '·' : '●'}</span>
                 <div className="min0">
                   <div className="fila-entre">
-                    {n.proyecto_id ? (
+                    {n.tipo === 'segmento' ? (
+                      <Link to={n.proyecto_id ? '/proyecto/' + n.proyecto_id + '?p=cliente' : '/erp'} onClick={() => void marcar(n)}>
+                        {n.titulo}
+                      </Link>
+                    ) : n.proyecto_id ? (
                       <Link to={'/proyecto/' + n.proyecto_id + (n.tipo === 'mencion' ? '?p=linea' : n.tipo.startsWith('traspaso') ? '?p=equipo' : '')} onClick={() => void marcar(n)}>
                         {n.titulo}
                       </Link>

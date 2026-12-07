@@ -142,6 +142,12 @@ table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 th { text-align: left; font-weight: 600; color: var(--texto-2); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; padding: 8px; border-bottom: 1px solid var(--borde); white-space: nowrap; }
 td { padding: 8px; border-bottom: 1px solid var(--borde); vertical-align: top; }
 tr.clic { cursor: pointer; }
+.th-orden { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
+.th-orden:hover, .th-orden.activo { color: var(--texto); }
+.th-orden:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 3px; }
+.th-orden .flecha { font-size: .7rem; opacity: .45; }
+.th-orden.activo .flecha { opacity: 1; color: var(--acento); }
+th.num .th-orden { justify-content: flex-end; }
 tr.clic:hover td { background: var(--superficie-2); }
 
 /* Pestañas */

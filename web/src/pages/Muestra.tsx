@@ -3,12 +3,12 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase, ok } from '../lib/supabase'
 import { ejecutar, leerConCache } from '../lib/offline'
 import { nombreDe, usePermisos, useSesion } from '../lib/sesion'
-import type { Contacto, Documento, Equipo, Kit, Muestra, Parametro, PuntoMuestreo, Resultado, Semaforo } from '../lib/tipos'
+import type { Contacto, Documento, Equipo, Fluido, Kit, Muestra, Parametro, PuntoMuestreo, Resultado, Semaforo } from '../lib/tipos'
 import { COMPONENTES, ESTADOS_MUESTRA, GRUPOS_PARAMETRO, NOMBRE_ESTADO_MUESTRA, SEMAFORO, TIPOS_EQUIPO, etiqueta } from '../lib/catalogos'
 import { codigoMuestra, fecha, fechaHora, hoyISO, numero } from '../lib/formato'
 import { AvisoCache, Campo, Cargando, ErrorMsg, Pill, PillSemaforo, PuntoSemaforo, Selector, mensajeError, useCarga } from '../components/ui'
 import { abrirDocumento, subirDocumento } from '../components/proyecto/Documentos'
-import { REFERENCIA_NUEVO, cambioPct, semaforoIso, semaforoPorLimites, peor, type Limite } from '../lib/semaforo'
+import { REFERENCIA_NUEVO, cambioPct, limiteAplicable, semaforoIso, semaforoPorLimites, peor, type Limite } from '../lib/semaforo'
 
 interface Datos {
   muestra: Muestra
@@ -21,6 +21,7 @@ interface Datos {
   previas: (Muestra & { b2b_resultados: Resultado[] })[]
   parametros: Parametro[]
   limites: Limite[]
+  fluidos: Fluido[]
   contactos: Contacto[]
 }
 
@@ -35,7 +36,7 @@ export default function MuestraPagina() {
     () =>
       leerConCache('muestra:' + id, async (): Promise<Datos> => {
         const m = ok(await supabase.from('b2b_muestras').select('*').eq('id', id!).single()) as Muestra
-        const [pt, eq, pr, rs, hi, dc, pv, pa, li, ct] = await Promise.all([
+        const [pt, eq, pr, rs, hi, dc, pv, pa, li, fl, ct] = await Promise.all([
           supabase.from('b2b_puntos_muestreo').select('*').eq('id', m.punto_id).single(),
           supabase.from('b2b_equipos').select('*').eq('id', m.equipo_id).single(),
           supabase.from('b2b_proyectos').select('id, razon_social, nombre_comercial, responsable_id').eq('id', m.proyecto_id).single(),
@@ -50,7 +51,8 @@ export default function MuestraPagina() {
             .order('fecha_toma', { ascending: true })
             .limit(12),
           supabase.from('b2b_parametros').select('*').order('orden'),
-          supabase.from('b2b_limites').select('*').or(`proyecto_id.is.null,proyecto_id.eq.${m.proyecto_id}`),
+          supabase.from('b2b_limites').select('*').eq('proyecto_id', m.proyecto_id),
+          supabase.from('b2b_fluidos').select('*'),
           supabase.from('b2b_contactos').select('*').eq('proyecto_id', m.proyecto_id).order('nombre'),
         ])
         return {
@@ -64,6 +66,7 @@ export default function MuestraPagina() {
           previas: ok(pv) as Datos['previas'],
           parametros: ok(pa) as Parametro[],
           limites: ok(li) as Limite[],
+          fluidos: ok(fl) as Fluido[],
           contactos: ok(ct) as Contacto[],
         }
       }),
@@ -367,13 +370,18 @@ function Resultados({ d, puedeEditar, recargar, guardar }: {
   const hayResultados = d.resultados.length > 0
   if (!puedeEditar && !hayResultados) return null
 
+  // El aceite nuevo: la ficha del punto manda; si no, la referencia típica del fluido
+  const fluido = d.fluidos.find((x) => x.codigo === d.punto.fluido_codigo) ?? null
   const referencia = (codigo: string) => {
     const campo = REFERENCIA_NUEVO[codigo]
-    return campo ? d.punto[campo] : null
+    if (!campo) return null
+    const refFluido = { visc40_nuevo: fluido?.visc40_ref, visc100_nuevo: fluido?.visc100_ref, tbn_nuevo: fluido?.tbn_ref }[campo]
+    return d.punto[campo] ?? refFluido ?? null
   }
   const contexto = (codigo: string) => ({
     componente: d.punto.componente,
     tipoEquipo: d.equipo.tipo,
+    fluido: d.punto.fluido_codigo ?? null,
     proyectoId: d.proyecto.id,
     referencia: referencia(codigo),
   })
@@ -431,6 +439,12 @@ function Resultados({ d, puedeEditar, recargar, guardar }: {
         <h2>Resultados del laboratorio</h2>
         {puedeEditar && <span className="sec chico">Sube el PDF en "Archivos" y copia aquí los valores</span>}
       </div>
+      {!d.limites.some((l) => limiteAplicable([l], l.parametro_codigo, contexto(l.parametro_codigo))) && (
+        <div className="aviso" style={{ margin: 0 }}>
+          Este cliente no tiene límites del semáforo para {TIPOS_EQUIPO[d.equipo.tipo ?? ''] ?? 'este equipo'} · {etiqueta(COMPONENTES, d.punto.componente)} · {fluido?.nombre ?? 'fluido sin definir'}, así que no hay semáforo automático. Créalos o adopta los sugeridos en{' '}
+          <Link to={`/proyecto/${d.proyecto.id}?p=equipos`}>Equipos y muestras → Límites del semáforo</Link>.
+        </div>
+      )}
       {puedeEditar && (
         <div className="grid grid-3">
           <Campo etiqueta="Semáforo del laboratorio">

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, ok } from '../../lib/supabase'
 import { ejecutar, leerConCache } from '../../lib/offline'
-import type { Equipo, Muestra, PuntoMuestreo } from '../../lib/tipos'
+import type { Equipo, Fluido, Muestra, PuntoMuestreo } from '../../lib/tipos'
 import { COMPONENTES, GRUPOS_EQUIPO, NOMBRE_ESTADO_MUESTRA, TIPOS_EQUIPO, etiqueta } from '../../lib/catalogos'
 import { codigoMuestra, fecha, hoyISO, numero } from '../../lib/formato'
 import { imprimirEtiquetas } from '../../lib/qr'
@@ -280,6 +280,7 @@ function EditarEquipo({ equipo, proyectoId, onCerrar, onHecho }: { equipo: Parti
 }
 
 function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestreo> | null; onCerrar: () => void; onHecho: () => Promise<void> }) {
+  const { datos: fluidos } = useCarga(async () => ok(await supabase.from('b2b_fluidos').select('*').eq('activo', true).order('orden')) as Fluido[], [])
   const [f, setF] = useState<Partial<PuntoMuestreo>>({})
   const [cargado, setCargado] = useState<Partial<PuntoMuestreo> | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -289,6 +290,7 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
     setError(null)
   }
   const set = (k: keyof PuntoMuestreo, v: string) => setF((x) => ({ ...x, [k]: v }))
+  const ref = (fluidos ?? []).find((x) => x.codigo === f.fluido_codigo)
   const n = (v: unknown) => (v === '' || v == null ? null : Number(v))
 
   const guardar = async () => {
@@ -297,6 +299,7 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
       componente: f.componente ?? 'otro',
       descripcion: f.descripcion || null,
       lubricante_actual: f.lubricante_actual || null,
+      fluido_codigo: f.fluido_codigo || null,
       capacidad_litros: n(f.capacidad_litros),
       visc40_nuevo: n(f.visc40_nuevo),
       visc100_nuevo: n(f.visc100_nuevo),
@@ -322,16 +325,16 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
         <Campo etiqueta="Detalle"><input id="pt-desc" value={f.descripcion ?? ''} onChange={(e) => set('descripcion', e.target.value)} placeholder="Diferencial trasero" /></Campo>
         <Campo etiqueta="Lubricante en uso"><input id="pt-lub" value={f.lubricante_actual ?? ''} onChange={(e) => set('lubricante_actual', e.target.value)} placeholder="Mobil Delvac 1300 Super 15W-40" /></Campo>
         <Campo etiqueta="Capacidad (L)"><input id="pt-cap" type="number" value={f.capacidad_litros ?? ''} onChange={(e) => set('capacidad_litros', e.target.value)} /></Campo>
-        <Campo etiqueta="Aceite nuevo: viscosidad a 40 °C (cSt)"><input type="number" step="any" inputMode="decimal" value={f.visc40_nuevo ?? ''} onChange={(e) => set('visc40_nuevo', e.target.value)} /></Campo>
-        <Campo etiqueta="Aceite nuevo: viscosidad a 100 °C (cSt)"><input type="number" step="any" inputMode="decimal" value={f.visc100_nuevo ?? ''} onChange={(e) => set('visc100_nuevo', e.target.value)} /></Campo>
-        <Campo etiqueta="Aceite nuevo: TBN (mg KOH/g)"><input type="number" step="any" inputMode="decimal" value={f.tbn_nuevo ?? ''} onChange={(e) => set('tbn_nuevo', e.target.value)} /></Campo>
-        <span />
+        <Campo etiqueta="Tipo de fluido y grado"><Selector valor={f.fluido_codigo ?? ''} onCambio={(v) => set('fluido_codigo', v)} opciones={Object.fromEntries((fluidos ?? []).map((x) => [x.codigo, x.nombre]))} vacio="Elige el fluido" /></Campo>
+        <Campo etiqueta="Aceite nuevo: viscosidad a 40 °C (cSt)"><input type="number" step="any" inputMode="decimal" value={f.visc40_nuevo ?? ''} placeholder={ref?.visc40_ref ? `típico ${ref.visc40_ref}` : ''} onChange={(e) => set('visc40_nuevo', e.target.value)} /></Campo>
+        <Campo etiqueta="Aceite nuevo: viscosidad a 100 °C (cSt)"><input type="number" step="any" inputMode="decimal" value={f.visc100_nuevo ?? ''} placeholder={ref?.visc100_ref ? `típico ${ref.visc100_ref}` : ''} onChange={(e) => set('visc100_nuevo', e.target.value)} /></Campo>
+        <Campo etiqueta="Aceite nuevo: TBN (mg KOH/g)"><input type="number" step="any" inputMode="decimal" value={f.tbn_nuevo ?? ''} placeholder={ref?.tbn_ref ? `típico ${ref.tbn_ref}` : ''} onChange={(e) => set('tbn_nuevo', e.target.value)} /></Campo>
         <Campo etiqueta="Muestrear cada (días)"><input id="pt-dias" type="number" value={f.frecuencia_dias ?? ''} onChange={(e) => set('frecuencia_dias', e.target.value)} /></Campo>
         <Campo etiqueta="o cada (horas de operación)"><input id="pt-horas" type="number" value={f.frecuencia_horas ?? ''} onChange={(e) => set('frecuencia_horas', e.target.value)} /></Campo>
         <Campo etiqueta="Próxima muestra"><input id="pt-prox" type="date" value={f.proxima_muestra ?? ''} onChange={(e) => set('proxima_muestra', e.target.value)} /></Campo>
       </div>
       <p className="sec chico" style={{ margin: 0 }}>Con una frecuencia en días, la próxima muestra se recalcula sola cada vez que se toma una.</p>
-      <p className="sec chico" style={{ margin: 0 }}>Los datos del aceite nuevo salen de la ficha técnica del lubricante. Con ellos, el semáforo compara la viscosidad y el TBN en % contra el nuevo (sirve para cualquier grado); sin ellos, usa los límites fijos.</p>
+      <p className="sec chico" style={{ margin: 0 }}>El tipo de fluido define qué límites del semáforo aplican a este punto. Los datos del aceite nuevo salen de la ficha técnica del producto; si los dejas vacíos, se compara contra el valor típico del grado (el que se ve en gris).</p>
       <ErrorMsg error={error} />
     </Modal>
   )

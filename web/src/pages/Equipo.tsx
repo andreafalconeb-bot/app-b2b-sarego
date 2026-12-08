@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase, ok } from '../lib/supabase'
 import { usePermisos, useSesion } from '../lib/sesion'
-import type { Etapa, Rol, UsuarioB2B } from '../lib/tipos'
+import type { Etapa, Fluido, Rol, UsuarioB2B } from '../lib/tipos'
 import { ROLES_DE_CUENTA } from '../lib/tipos'
 import { ROLES, SEGMENTOS, SUCURSALES, etiqueta } from '../lib/catalogos'
 import { Campo, Cargando, ErrorMsg, Modal, Pill, Selector, Vacio, mensajeError, useCarga } from '../components/ui'
@@ -17,7 +17,7 @@ export default function Equipo() {
         <h1>Team y configuración</h1>
       </div>
       <div className="pestanas" role="tablist">
-        {([['personas', 'Personas y roles'], ['etapas', 'Etapas y curso'], ['limites', 'Límites del semáforo'], ['config', 'Ajustes']] as const).map(([k, t]) => (
+        {([['personas', 'Personas y roles'], ['etapas', 'Etapas y curso'], ['limites', 'Límites sugeridos'], ['config', 'Ajustes']] as const).map(([k, t]) => (
           <button key={k} className={pestana === k ? 'activa' : ''} onClick={() => setPestana(k)}>{t}</button>
         ))}
       </div>
@@ -310,11 +310,82 @@ function Etapas() {
 
 function Limites() {
   const { yo } = useSesion()
+  const gerente = yo?.rol === 'gerente' || !!yo?.esAdmin
   return (
-    <section className="tarjeta">
-      <LimitesSemaforo puedeEditar={yo?.rol === 'gerente' || !!yo?.esAdmin} />
+    <div className="pila">
+      <section className="tarjeta">
+        <LimitesSemaforo puedeEditar={gerente} />
+      </section>
+      <Fluidos puedeEditar={gerente} />
+    </div>
+  )
+}
+
+/** Tipos de fluido y grado (b2b_fluidos, 0162): definen qué límites aplican a un punto. */
+function Fluidos({ puedeEditar }: { puedeEditar: boolean }) {
+  const { datos, error, recargar } = useCarga(async () => ok(await supabase.from('b2b_fluidos').select('*').order('orden')) as Fluido[], [])
+  const [f, setF] = useState({ nombre: '', familia: 'motor', visc40_ref: '', visc100_ref: '', tbn_ref: '' })
+  const [err, setErr] = useState<string | null>(null)
+  const n = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')))
+  const agregar = async () => {
+    setErr(null)
+    if (!f.nombre.trim()) return setErr('Ponle nombre: tipo y grado, ej. "Hidráulico ISO VG 150".')
+    const codigo = f.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+    try {
+      ok(await supabase.from('b2b_fluidos').insert({ codigo, nombre: f.nombre.trim(), familia: f.familia, visc40_ref: n(f.visc40_ref), visc100_ref: n(f.visc100_ref), tbn_ref: n(f.tbn_ref), orden: 90 }))
+      setF({ nombre: '', familia: f.familia, visc40_ref: '', visc100_ref: '', tbn_ref: '' })
+      await recargar()
+    } catch (e) {
+      setErr(mensajeError(e))
+    }
+  }
+  const activar = async (x: Fluido) => {
+    try {
+      ok(await supabase.from('b2b_fluidos').update({ activo: !x.activo }).eq('codigo', x.codigo))
+      await recargar()
+    } catch (e) {
+      setErr(mensajeError(e))
+    }
+  }
+  return (
+    <section className="tarjeta pila">
+      <h2>Tipos de fluido</h2>
+      <p className="sec chico" style={{ margin: 0 }}>Tipo y grado, no la marca. Cada punto de muestreo elige uno y con él se escogen sus límites. La referencia típica se usa para comparar en % cuando el punto no tiene la ficha técnica de su producto.</p>
+      <ErrorMsg error={error ?? err} />
+      <div className="tabla-wrap">
+        <table>
+          <thead><tr><th>Fluido</th><th>Familia</th><th className="num">Visc. 40 °C</th><th className="num">Visc. 100 °C</th><th className="num">TBN</th><th></th></tr></thead>
+          <tbody>
+            {(datos ?? []).map((x) => (
+              <tr key={x.codigo} style={{ opacity: x.activo ? 1 : 0.5 }}>
+                <td>{x.nombre}</td>
+                <td>{FAMILIAS_FLUIDO[x.familia] ?? x.familia}</td>
+                <td className="num">{x.visc40_ref ?? '—'}</td>
+                <td className="num">{x.visc100_ref ?? '—'}</td>
+                <td className="num">{x.tbn_ref ?? '—'}</td>
+                <td>{puedeEditar && <button className="chico" onClick={() => void activar(x)}>{x.activo ? 'Desactivar' : 'Activar'}</button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {puedeEditar && (
+        <div className="grid grid-4">
+          <Campo etiqueta="Tipo y grado"><input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} placeholder="Hidráulico ISO VG 150" /></Campo>
+          <Campo etiqueta="Familia"><Selector valor={f.familia} onCambio={(v) => setF({ ...f, familia: v })} opciones={FAMILIAS_FLUIDO} /></Campo>
+          <Campo etiqueta="Visc. 40 °C típica (cSt)"><input type="number" step="any" value={f.visc40_ref} onChange={(e) => setF({ ...f, visc40_ref: e.target.value })} /></Campo>
+          <Campo etiqueta="Visc. 100 °C típica (cSt)"><input type="number" step="any" value={f.visc100_ref} onChange={(e) => setF({ ...f, visc100_ref: e.target.value })} /></Campo>
+          <Campo etiqueta="TBN típico"><input type="number" step="any" value={f.tbn_ref} onChange={(e) => setF({ ...f, tbn_ref: e.target.value })} /></Campo>
+          <div style={{ alignSelf: 'end' }}><button className="primario" onClick={() => void agregar()}>Agregar fluido</button></div>
+        </div>
+      )}
     </section>
   )
+}
+
+const FAMILIAS_FLUIDO: Record<string, string> = {
+  motor: 'Motor', transmision: 'Transmisión', engranajes: 'Engranajes', hidraulico: 'Hidráulico',
+  compresor: 'Compresor', turbina: 'Turbina', dielectrico: 'Dieléctrico', otro: 'Otro',
 }
 
 function Ajustes() {

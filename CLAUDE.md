@@ -114,3 +114,12 @@
   pruebas): primero el límite del cliente; con el aceite nuevo del punto
   (viscosidad, TBN) se compara en %; después componente y tipo de equipo;
   el ISO 4406 se evalúa número por número (`semaforoIso`).
+- Límites por cliente, equipo y fluido (Andrea, 8/dic/2026; migración
+  0162): el semáforo automático usa **solo** los límites del proyecto; los
+  genéricos son "Límites sugeridos" (Team) y la app los propone para cada
+  combinación tipo de equipo · componente · fluido de los puntos del
+  cliente (`sugeridosPara`). El equipo los ajusta y adopta con motivo
+  (`b2b_adoptar_limites`, una nota en la bitácora). Fluido = tipo + grado,
+  no marca: catálogo `b2b_fluidos` (Team → Límites sugeridos → Fluidos,
+  lo edita el Administrador) y `fluido_codigo` en el punto y en el límite.
+  Sin límites del cliente, la muestra no tiene semáforo y avisa.

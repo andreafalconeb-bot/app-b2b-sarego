@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leerIso4406, peor, semaforoIso, semaforoPorLimites, type Limite } from './semaforo'
+import { leerIso4406, peor, semaforoIso, semaforoPorLimites, sugeridosPara, type Limite } from './semaforo'
 
 const base = { componente: null, tipo_equipo: null, precaucion_min: null, precaucion_max: null, critico_min: null, critico_max: null }
 
@@ -96,5 +96,30 @@ describe('ISO 4406', () => {
 
   it('el ISO no pasa por el semáforo numérico', () => {
     expect(semaforoPorLimites(limites, 'iso4406', 25, hid)).toBeNull()
+  })
+})
+
+describe('por fluido y sugerencias', () => {
+  const sugeridos: Limite[] = [
+    { ...base, parametro_codigo: 'fe', componente: 'motor', precaucion_max: 100, critico_max: 150 },
+    { ...base, parametro_codigo: 'visc100', componente: 'motor', fluido_codigo: 'motor_15w40', precaucion_min: 12.5, precaucion_max: 16.3, critico_min: 11.5, critico_max: 17.5 },
+    { ...base, parametro_codigo: 'visc100', relativo: true, precaucion_min: -10, precaucion_max: 10, critico_min: -20, critico_max: 20 },
+    { ...base, parametro_codigo: 'iso4406', componente: 'hidraulico', precaucion_texto: '19/17/14', critico_texto: '21/19/16' },
+    { ...base, parametro_codigo: 'fe', componente: 'hidraulico', precaucion_max: 30, critico_max: 60 },
+  ]
+
+  it('el límite de un fluido no aplica a otro fluido', () => {
+    const l15 = { ...base, parametro_codigo: 'fe', componente: 'motor', fluido_codigo: 'motor_15w40', precaucion_max: 80, critico_max: 120 }
+    expect(semaforoPorLimites([l15], 'fe', 90, { componente: 'motor', tipoEquipo: 'camion', fluido: 'motor_15w40' })).toBe('precaucion')
+    expect(semaforoPorLimites([l15], 'fe', 90, { componente: 'motor', tipoEquipo: 'camion', fluido: 'motor_10w30' })).toBeNull()
+  })
+
+  it('sugiere para la combinación: fijo, % y el de viscosidad solo si es su grado', () => {
+    const motor15 = sugeridosPara(sugeridos, { componente: 'motor', tipoEquipo: 'camion', fluido: 'motor_15w40' })
+    expect(motor15.map((l) => l.parametro_codigo + (l.relativo ? '%' : '')).sort()).toEqual(['fe', 'visc100', 'visc100%'])
+    const motor10 = sugeridosPara(sugeridos, { componente: 'motor', tipoEquipo: 'camion', fluido: 'motor_10w30' })
+    expect(motor10.map((l) => l.parametro_codigo + (l.relativo ? '%' : '')).sort()).toEqual(['fe', 'visc100%'])
+    const hid = sugeridosPara(sugeridos, { componente: 'hidraulico', tipoEquipo: 'excavadora', fluido: 'hid_vg46' })
+    expect(hid.map((l) => l.parametro_codigo + (l.relativo ? '%' : '')).sort()).toEqual(['fe', 'iso4406', 'visc100%'])
   })
 })

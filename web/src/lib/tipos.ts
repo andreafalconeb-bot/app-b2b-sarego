@@ -201,6 +201,8 @@ export interface PuntoMuestreo {
   descripcion: string | null
   lubricante_actual: string | null
   capacidad_litros: number | null
+  /** Tipo de fluido + grado (b2b_fluidos, migración 0162). */
+  fluido_codigo?: string | null
   /** Ficha técnica del aceite nuevo, para comparar en % (migración 0161). */
   visc40_nuevo?: number | null
   visc100_nuevo?: number | null
@@ -250,6 +252,18 @@ export interface Muestra {
   facturable: boolean
   notas: string | null
   created_at: string
+}
+
+/** Tipo de fluido + grado, con su referencia típica (b2b_fluidos, 0162). */
+export interface Fluido {
+  codigo: string
+  nombre: string
+  familia: string
+  visc40_ref: number | null
+  visc100_ref: number | null
+  tbn_ref: number | null
+  orden: number
+  activo: boolean
 }
 
 export interface Parametro {

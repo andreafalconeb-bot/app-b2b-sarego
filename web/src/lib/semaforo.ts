@@ -5,8 +5,10 @@ export interface Limite {
   parametro_codigo: string
   componente: string | null
   tipo_equipo: string | null
-  /** Límite de un cliente (null = genérico). Migración 0161. */
+  /** Límite de un cliente (null = sugerido por SAREGO). Migraciones 0161 y 0162. */
   proyecto_id?: string | null
+  /** Tipo de fluido + grado (b2b_fluidos); null = cualquiera. */
+  fluido_codigo?: string | null
   /** Los valores son % de cambio contra el aceite nuevo del punto. */
   relativo?: boolean
   precaucion_min: number | null
@@ -23,6 +25,7 @@ export interface Limite {
 export interface Contexto {
   componente: string | null
   tipoEquipo: string | null
+  fluido?: string | null
   proyectoId?: string | null
   /** Valor del aceite nuevo para este parámetro (viscosidad, TBN), si se conoce. */
   referencia?: number | null
@@ -53,7 +56,9 @@ export function cambioPct(valor: number, referencia: number) {
  * Elige el límite que aplica: primero los del cliente; dentro del mismo nivel,
  * si se conoce el aceite nuevo, el % contra el nuevo le gana al fijo (el fijo
  * de viscosidad vale para un solo grado); después, el más específico
- * (componente, luego tipo de equipo). Sin el aceite nuevo, el % no se usa.
+ * (componente, luego fluido, luego tipo de equipo). Sin el aceite nuevo, el %
+ * no se usa. Desde 0162 el semáforo automático recibe solo los límites del
+ * proyecto; los sugeridos se usan para proponer (sugeridosPara).
  */
 export function limiteAplicable(limites: Limite[], parametro: string, ctx: Contexto): Limite | null {
   const conRef = ctx.referencia != null && Number.isFinite(ctx.referencia) && ctx.referencia > 0
@@ -61,6 +66,7 @@ export function limiteAplicable(limites: Limite[], parametro: string, ctx: Conte
     .filter((l) => l.parametro_codigo === parametro)
     .filter((l) => !l.proyecto_id || l.proyecto_id === ctx.proyectoId)
     .filter((l) => (l.componente === null || l.componente === ctx.componente) && (l.tipo_equipo === null || l.tipo_equipo === ctx.tipoEquipo))
+    .filter((l) => !l.fluido_codigo || l.fluido_codigo === ctx.fluido)
     .filter((l) => !l.relativo || conRef)
     .sort((a, b) => Number(!!b.proyecto_id) - Number(!!a.proyecto_id) || Number(!!b.relativo) - Number(!!a.relativo) || especificidad(b) - especificidad(a))
   return candidatos[0] ?? null
@@ -117,7 +123,7 @@ export function semaforoIso(limites: Limite[], texto: string, ctx: Contexto): Se
 }
 
 function especificidad(l: Limite) {
-  return (l.componente ? 2 : 0) + (l.tipo_equipo ? 1 : 0)
+  return (l.componente ? 4 : 0) + (l.fluido_codigo ? 2 : 0) + (l.tipo_equipo ? 1 : 0)
 }
 
 /** Texto corto de un límite: "≥ 100", "≤ -50 %", "≥ 19/17/14". */
@@ -125,3 +131,28 @@ export function textoUmbral(min: number | null | undefined, max: number | null |
   const u = relativo ? ' %' : ''
   return [min != null ? `≤ ${min}${u}` : '', max != null ? `≥ ${max}${u}` : '', texto ? `≥ ${texto}` : ''].filter(Boolean).join(' · ')
 }
+
+/**
+ * Lo que la app sugiere para una combinación (equipo · componente · fluido):
+ * por cada parámetro, el sugerido fijo más específico y, aparte, el de % contra
+ * el aceite nuevo y el del código ISO.
+ */
+export function sugeridosPara(sugeridos: Limite[], ctx: Contexto): Limite[] {
+  const base = sugeridos.filter((l) => !l.proyecto_id)
+  const parametros = [...new Set(base.map((l) => l.parametro_codigo))]
+  const r: Limite[] = []
+  for (const p of parametros) {
+    const fijos = base.filter((l) => !l.relativo && l.precaucion_texto == null && l.critico_texto == null)
+    const relativos = base.filter((l) => l.relativo)
+    const iso = base.filter((l) => l.precaucion_texto != null || l.critico_texto != null)
+    for (const grupo of [fijos, relativos, iso]) {
+      const l = limiteAplicable(grupo, p, { ...ctx, referencia: grupo === relativos ? 1 : null })
+      if (l) r.push(l)
+    }
+  }
+  return r
+}
+
+/** Clave de una combinación, para agrupar puntos de muestreo. */
+export const claveCombinacion = (tipo: string | null, componente: string | null, fluido: string | null) =>
+  [tipo ?? '', componente ?? '', fluido ?? ''].join('|')

@@ -9,8 +9,11 @@ import { imprimirEtiquetas } from '../../lib/qr'
 import { AvisoCache, Campo, Cargando, ErrorMsg, Modal, Pill, PillSemaforo, Selector, Vacio, mensajeError, useCarga } from '../ui'
 import type { PropsPestana } from '../../pages/Proyecto'
 import ExportarFlota from './ExportarFlota'
+import LimitesSemaforo from '../LimitesSemaforo'
+import { useSesion } from '../../lib/sesion'
 
 export default function EquiposMuestras({ proyecto, puedeEditar }: PropsPestana) {
+  const { yo } = useSesion()
   const [equipoEdit, setEquipoEdit] = useState<Partial<Equipo> | null>(null)
   const [puntoEdit, setPuntoEdit] = useState<Partial<PuntoMuestreo> | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -194,6 +197,14 @@ export default function EquiposMuestras({ proyecto, puedeEditar }: PropsPestana)
       )}
 
       <EditarEquipo equipo={equipoEdit} proyectoId={proyecto.id} onCerrar={() => setEquipoEdit(null)} onHecho={recargar} />
+      <section className="tarjeta" style={{ marginTop: 12 }}>
+        <details>
+          <summary><b>Límites del semáforo de este cliente</b> <span className="sec chico">(si no tiene, usa los genéricos)</span></summary>
+          <div style={{ marginTop: 8 }}>
+            <LimitesSemaforo proyectoId={proyecto.id} puedeEditar={puedeEditar || yo?.rol === 'ingeniero_jefe'} />
+          </div>
+        </details>
+      </section>
       <EditarPunto punto={puntoEdit} onCerrar={() => setPuntoEdit(null)} onHecho={recargar} />
     </div>
   )
@@ -287,6 +298,9 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
       descripcion: f.descripcion || null,
       lubricante_actual: f.lubricante_actual || null,
       capacidad_litros: n(f.capacidad_litros),
+      visc40_nuevo: n(f.visc40_nuevo),
+      visc100_nuevo: n(f.visc100_nuevo),
+      tbn_nuevo: n(f.tbn_nuevo),
       frecuencia_dias: n(f.frecuencia_dias),
       frecuencia_horas: n(f.frecuencia_horas),
       proxima_muestra: f.proxima_muestra || null,
@@ -308,11 +322,16 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
         <Campo etiqueta="Detalle"><input id="pt-desc" value={f.descripcion ?? ''} onChange={(e) => set('descripcion', e.target.value)} placeholder="Diferencial trasero" /></Campo>
         <Campo etiqueta="Lubricante en uso"><input id="pt-lub" value={f.lubricante_actual ?? ''} onChange={(e) => set('lubricante_actual', e.target.value)} placeholder="Mobil Delvac 1300 Super 15W-40" /></Campo>
         <Campo etiqueta="Capacidad (L)"><input id="pt-cap" type="number" value={f.capacidad_litros ?? ''} onChange={(e) => set('capacidad_litros', e.target.value)} /></Campo>
+        <Campo etiqueta="Aceite nuevo: viscosidad a 40 °C (cSt)"><input type="number" step="any" inputMode="decimal" value={f.visc40_nuevo ?? ''} onChange={(e) => set('visc40_nuevo', e.target.value)} /></Campo>
+        <Campo etiqueta="Aceite nuevo: viscosidad a 100 °C (cSt)"><input type="number" step="any" inputMode="decimal" value={f.visc100_nuevo ?? ''} onChange={(e) => set('visc100_nuevo', e.target.value)} /></Campo>
+        <Campo etiqueta="Aceite nuevo: TBN (mg KOH/g)"><input type="number" step="any" inputMode="decimal" value={f.tbn_nuevo ?? ''} onChange={(e) => set('tbn_nuevo', e.target.value)} /></Campo>
+        <span />
         <Campo etiqueta="Muestrear cada (días)"><input id="pt-dias" type="number" value={f.frecuencia_dias ?? ''} onChange={(e) => set('frecuencia_dias', e.target.value)} /></Campo>
         <Campo etiqueta="o cada (horas de operación)"><input id="pt-horas" type="number" value={f.frecuencia_horas ?? ''} onChange={(e) => set('frecuencia_horas', e.target.value)} /></Campo>
         <Campo etiqueta="Próxima muestra"><input id="pt-prox" type="date" value={f.proxima_muestra ?? ''} onChange={(e) => set('proxima_muestra', e.target.value)} /></Campo>
       </div>
       <p className="sec chico" style={{ margin: 0 }}>Con una frecuencia en días, la próxima muestra se recalcula sola cada vez que se toma una.</p>
+      <p className="sec chico" style={{ margin: 0 }}>Los datos del aceite nuevo salen de la ficha técnica del lubricante. Con ellos, el semáforo compara la viscosidad y el TBN en % contra el nuevo (sirve para cualquier grado); sin ellos, usa los límites fijos.</p>
       <ErrorMsg error={error} />
     </Modal>
   )

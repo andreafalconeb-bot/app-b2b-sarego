@@ -106,3 +106,11 @@
   `/grupos/:id`) y queda en la bitácora. Lo revisa la sincronización de
   cartera de cada noche y, al momento, cualquier cambio del grupo. El
   historial está en la página del grupo (`b2b_grupo_tranques`).
+- Límites del semáforo (Andrea, 8/dic/2026; migración 0161): genéricos en
+  Team → Límites del semáforo (los cambia el Administrador) y los de cada
+  cliente en Equipos y muestras del proyecto (quien edita la cuenta o el
+  Jefe de ingeniería; piden motivo y quedan en la bitácora). Editor común:
+  `components/LimitesSemaforo.tsx`. Lógica en `lib/semaforo.ts` (con
+  pruebas): primero el límite del cliente; con el aceite nuevo del punto
+  (viscosidad, TBN) se compara en %; después componente y tipo de equipo;
+  el ISO 4406 se evalúa número por número (`semaforoIso`).

@@ -201,6 +201,10 @@ export interface PuntoMuestreo {
   descripcion: string | null
   lubricante_actual: string | null
   capacidad_litros: number | null
+  /** Ficha técnica del aceite nuevo, para comparar en % (migración 0161). */
+  visc40_nuevo?: number | null
+  visc100_nuevo?: number | null
+  tbn_nuevo?: number | null
   frecuencia_horas: number | null
   frecuencia_dias: number | null
   proxima_muestra: string | null

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { supabase, ok } from '../lib/supabase'
 import { usePermisos, useSesion } from '../lib/sesion'
-import type { Etapa, Parametro, Rol, UsuarioB2B } from '../lib/tipos'
+import type { Etapa, Rol, UsuarioB2B } from '../lib/tipos'
 import { ROLES_DE_CUENTA } from '../lib/tipos'
-import { COMPONENTES, ROLES, SEGMENTOS, SUCURSALES, TIPOS_EQUIPO, etiqueta } from '../lib/catalogos'
+import { ROLES, SEGMENTOS, SUCURSALES, etiqueta } from '../lib/catalogos'
 import { Campo, Cargando, ErrorMsg, Modal, Pill, Selector, Vacio, mensajeError, useCarga } from '../components/ui'
-import type { Limite } from '../lib/semaforo'
+import LimitesSemaforo from '../components/LimitesSemaforo'
 
 export default function Equipo() {
   const p = usePermisos()
@@ -309,71 +309,10 @@ function Etapas() {
 }
 
 function Limites() {
-  const { datos, error, cargando, recargar } = useCarga(async () => {
-    const [l, p] = await Promise.all([supabase.from('b2b_limites').select('*'), supabase.from('b2b_parametros').select('*').order('orden')])
-    return { limites: ok(l) as (Limite & { id: string })[], parametros: ok(p) as Parametro[] }
-  }, [])
-  const [f, setF] = useState<Record<string, string>>({ parametro_codigo: 'fe', componente: '', tipo_equipo: '' })
-  const [err, setErr] = useState<string | null>(null)
-  const n = (v: string | undefined) => (v === undefined || v === '' ? null : Number(v))
-  const agregar = async () => {
-    try {
-      ok(await supabase.from('b2b_limites').insert({
-        parametro_codigo: f.parametro_codigo,
-        componente: f.componente || null,
-        tipo_equipo: f.tipo_equipo || null,
-        precaucion_min: n(f.precaucion_min),
-        precaucion_max: n(f.precaucion_max),
-        critico_min: n(f.critico_min),
-        critico_max: n(f.critico_max),
-      }))
-      setF({ parametro_codigo: f.parametro_codigo, componente: f.componente, tipo_equipo: f.tipo_equipo })
-      await recargar()
-    } catch (e) {
-      setErr(mensajeError(e))
-    }
-  }
-  const borrar = async (id: string) => {
-    await supabase.from('b2b_limites').delete().eq('id', id)
-    await recargar()
-  }
-  const par = (c: string) => datos?.parametros.find((p) => p.codigo === c)
+  const { yo } = useSesion()
   return (
-    <section className="tarjeta pila">
-      <p className="sec chico" style={{ margin: 0 }}>
-        Límites para el semáforo automático de cada resultado. Gana el más específico (componente + tipo de equipo). Copia los límites que use Smart Assistance o el fabricante del equipo; el ingeniero siempre confirma el semáforo final.
-      </p>
-      <ErrorMsg error={error ?? err} />
-      {cargando ? <Cargando /> : (
-        <div className="tabla-wrap">
-          <table>
-            <thead><tr><th>Parámetro</th><th>Componente</th><th>Equipo</th><th>Precaución</th><th>Crítico</th><th></th></tr></thead>
-            <tbody>
-              {(datos?.limites ?? []).map((l) => (
-                <tr key={l.id}>
-                  <td>{par(l.parametro_codigo)?.nombre}</td>
-                  <td>{etiqueta(COMPONENTES, l.componente) === '—' ? 'Todos' : etiqueta(COMPONENTES, l.componente)}</td>
-                  <td>{l.tipo_equipo ? TIPOS_EQUIPO[l.tipo_equipo] : 'Todos'}</td>
-                  <td className="num">{l.precaucion_min != null ? '≤ ' + l.precaucion_min : ''} {l.precaucion_max != null ? '≥ ' + l.precaucion_max : ''}</td>
-                  <td className="num">{l.critico_min != null ? '≤ ' + l.critico_min : ''} {l.critico_max != null ? '≥ ' + l.critico_max : ''}</td>
-                  <td><button className="chico" onClick={() => void borrar(l.id)}>✕</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <div className="grid grid-4">
-        <Campo etiqueta="Parámetro"><Selector valor={f.parametro_codigo} onCambio={(v) => setF({ ...f, parametro_codigo: v })} opciones={Object.fromEntries((datos?.parametros ?? []).map((p) => [p.codigo, p.nombre]))} /></Campo>
-        <Campo etiqueta="Componente"><Selector valor={f.componente} onCambio={(v) => setF({ ...f, componente: v })} opciones={COMPONENTES} vacio="Todos" /></Campo>
-        <Campo etiqueta="Tipo de equipo"><Selector valor={f.tipo_equipo} onCambio={(v) => setF({ ...f, tipo_equipo: v })} opciones={TIPOS_EQUIPO} vacio="Todos" /></Campo>
-        <span />
-        <Campo etiqueta="Precaución si ≥"><input type="number" step="any" value={f.precaucion_max ?? ''} onChange={(e) => setF({ ...f, precaucion_max: e.target.value })} /></Campo>
-        <Campo etiqueta="Crítico si ≥"><input type="number" step="any" value={f.critico_max ?? ''} onChange={(e) => setF({ ...f, critico_max: e.target.value })} /></Campo>
-        <Campo etiqueta="Precaución si ≤ (TBN, viscosidad)"><input type="number" step="any" value={f.precaucion_min ?? ''} onChange={(e) => setF({ ...f, precaucion_min: e.target.value })} /></Campo>
-        <Campo etiqueta="Crítico si ≤"><input type="number" step="any" value={f.critico_min ?? ''} onChange={(e) => setF({ ...f, critico_min: e.target.value })} /></Campo>
-      </div>
-      <div><button className="primario" onClick={() => void agregar()}>Agregar límite</button></div>
+    <section className="tarjeta">
+      <LimitesSemaforo puedeEditar={yo?.rol === 'gerente' || !!yo?.esAdmin} />
     </section>
   )
 }

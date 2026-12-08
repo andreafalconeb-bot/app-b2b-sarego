@@ -8,7 +8,7 @@ import { COMPONENTES, ESTADOS_MUESTRA, GRUPOS_PARAMETRO, NOMBRE_ESTADO_MUESTRA, 
 import { codigoMuestra, fecha, fechaHora, hoyISO, numero } from '../lib/formato'
 import { AvisoCache, Campo, Cargando, ErrorMsg, Pill, PillSemaforo, PuntoSemaforo, Selector, mensajeError, useCarga } from '../components/ui'
 import { abrirDocumento, subirDocumento } from '../components/proyecto/Documentos'
-import { semaforoPorLimites, peor, type Limite } from '../lib/semaforo'
+import { REFERENCIA_NUEVO, cambioPct, semaforoIso, semaforoPorLimites, peor, type Limite } from '../lib/semaforo'
 
 interface Datos {
   muestra: Muestra
@@ -50,7 +50,7 @@ export default function MuestraPagina() {
             .order('fecha_toma', { ascending: true })
             .limit(12),
           supabase.from('b2b_parametros').select('*').order('orden'),
-          supabase.from('b2b_limites').select('*'),
+          supabase.from('b2b_limites').select('*').or(`proyecto_id.is.null,proyecto_id.eq.${m.proyecto_id}`),
           supabase.from('b2b_contactos').select('*').eq('proyecto_id', m.proyecto_id).order('nombre'),
         ])
         return {
@@ -367,8 +367,26 @@ function Resultados({ d, puedeEditar, recargar, guardar }: {
   const hayResultados = d.resultados.length > 0
   if (!puedeEditar && !hayResultados) return null
 
-  const semPorLimite = (p: Parametro, val: string) =>
-    val === '' ? null : semaforoPorLimites(d.limites, p.codigo, Number(val), d.punto.componente, d.equipo.tipo)
+  const referencia = (codigo: string) => {
+    const campo = REFERENCIA_NUEVO[codigo]
+    return campo ? d.punto[campo] : null
+  }
+  const contexto = (codigo: string) => ({
+    componente: d.punto.componente,
+    tipoEquipo: d.equipo.tipo,
+    proyectoId: d.proyecto.id,
+    referencia: referencia(codigo),
+  })
+  const semPorLimite = (p: Parametro, x: { valor: string; texto: string }) =>
+    p.codigo === 'iso4406'
+      ? x.texto.trim() === '' ? null : semaforoIso(d.limites, x.texto, contexto(p.codigo))
+      : x.valor === '' ? null : semaforoPorLimites(d.limites, p.codigo, Number(x.valor), contexto(p.codigo))
+  const vsNuevo = (codigo: string, valor: string) => {
+    const ref = referencia(codigo)
+    if (!ref || valor === '' || !Number.isFinite(Number(valor))) return null
+    const pct = cambioPct(Number(valor), ref)
+    return `${pct >= 0 ? '+' : ''}${pct.toFixed(0)} % vs. nuevo (${ref})`
+  }
 
   const guardarTodo = async () => {
     setError(null)
@@ -384,7 +402,7 @@ function Resultados({ d, puedeEditar, recargar, guardar }: {
             valor: x.valor === '' ? null : Number(x.valor),
             valor_texto: x.texto || null,
             unidad: par.unidad,
-            semaforo: (x.semaforo || semPorLimite(par, x.valor) || null) as Semaforo | null,
+            semaforo: (x.semaforo || semPorLimite(par, x) || null) as Semaforo | null,
             origen: 'manual',
           }
         })
@@ -430,7 +448,8 @@ function Resultados({ d, puedeEditar, recargar, guardar }: {
                 <tr><td colSpan={4} className="sec chico" style={{ background: 'var(--superficie-2)', fontWeight: 600 }}>{GRUPOS_PARAMETRO[grupo] ?? grupo}</td></tr>
                 {pars.map((p) => {
                   const x = valores[p.codigo] ?? { valor: '', texto: '', semaforo: '' }
-                  const auto = semPorLimite(p, x.valor)
+                  const auto = semPorLimite(p, x)
+                  const pctNuevo = vsNuevo(p.codigo, x.valor)
                   if (!puedeEditar && x.valor === '' && x.texto === '') return null
                   return (
                     <tr key={p.codigo}>
@@ -446,7 +465,7 @@ function Resultados({ d, puedeEditar, recargar, guardar }: {
                           <span className="num">{x.texto || x.valor}</span>
                         )}
                       </td>
-                      <td className="sec chico">{p.unidad ?? ''}</td>
+                      <td className="sec chico">{p.unidad ?? ''}{pctNuevo && <div>{pctNuevo}</div>}</td>
                       <td style={{ width: 160 }}>
                         {puedeEditar ? (
                           <Selector valor={x.semaforo} onCambio={(s) => setValores({ ...valores, [p.codigo]: { ...x, semaforo: s } })} opciones={SEMAFORO} vacio={auto ? `Auto: ${SEMAFORO[auto]}` : '—'} />

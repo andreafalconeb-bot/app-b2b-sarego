@@ -1,13 +1,31 @@
 import type { Semaforo } from './tipos'
 
 export interface Limite {
+  id?: string
   parametro_codigo: string
   componente: string | null
   tipo_equipo: string | null
+  /** Límite de un cliente (null = genérico). Migración 0161. */
+  proyecto_id?: string | null
+  /** Los valores son % de cambio contra el aceite nuevo del punto. */
+  relativo?: boolean
   precaucion_min: number | null
   precaucion_max: number | null
   critico_min: number | null
   critico_max: number | null
+  /** Código ISO 4406 ("19/17/14"): basta que un número llegue al del límite. */
+  precaucion_texto?: string | null
+  critico_texto?: string | null
+  notas?: string | null
+}
+
+/** Dónde se evalúa: componente y tipo del equipo, cliente y aceite nuevo. */
+export interface Contexto {
+  componente: string | null
+  tipoEquipo: string | null
+  proyectoId?: string | null
+  /** Valor del aceite nuevo para este parámetro (viscosidad, TBN), si se conoce. */
+  referencia?: number | null
 }
 
 const ORDEN: Record<Semaforo, number> = { normal: 0, precaucion: 1, critico: 2 }
@@ -19,30 +37,91 @@ export function peor(...s: (Semaforo | null | undefined)[]): Semaforo | null {
   return r
 }
 
+/** Parámetros que se comparan con el aceite nuevo y su campo en el punto de muestreo. */
+export const REFERENCIA_NUEVO: Record<string, 'visc40_nuevo' | 'visc100_nuevo' | 'tbn_nuevo'> = {
+  visc40: 'visc40_nuevo',
+  visc100: 'visc100_nuevo',
+  tbn: 'tbn_nuevo',
+}
+
+/** % de cambio contra el aceite nuevo (positivo = subió). */
+export function cambioPct(valor: number, referencia: number) {
+  return ((valor - referencia) / referencia) * 100
+}
+
 /**
- * Semáforo de un valor según los límites configurados (tabla b2b_limites).
- * Gana el límite más específico: componente + tipo de equipo, luego solo
- * componente, luego solo tipo, luego el general. Sin límite: null.
+ * Elige el límite que aplica: primero los del cliente; dentro del mismo nivel,
+ * si se conoce el aceite nuevo, el % contra el nuevo le gana al fijo (el fijo
+ * de viscosidad vale para un solo grado); después, el más específico
+ * (componente, luego tipo de equipo). Sin el aceite nuevo, el % no se usa.
  */
-export function semaforoPorLimites(
-  limites: Limite[],
-  parametro: string,
-  valor: number,
-  componente: string | null,
-  tipoEquipo: string | null,
-): Semaforo | null {
-  if (!Number.isFinite(valor)) return null
+export function limiteAplicable(limites: Limite[], parametro: string, ctx: Contexto): Limite | null {
+  const conRef = ctx.referencia != null && Number.isFinite(ctx.referencia) && ctx.referencia > 0
   const candidatos = limites
     .filter((l) => l.parametro_codigo === parametro)
-    .filter((l) => (l.componente === null || l.componente === componente) && (l.tipo_equipo === null || l.tipo_equipo === tipoEquipo))
-    .sort((a, b) => especificidad(b) - especificidad(a))
-  const l = candidatos[0]
+    .filter((l) => !l.proyecto_id || l.proyecto_id === ctx.proyectoId)
+    .filter((l) => (l.componente === null || l.componente === ctx.componente) && (l.tipo_equipo === null || l.tipo_equipo === ctx.tipoEquipo))
+    .filter((l) => !l.relativo || conRef)
+    .sort((a, b) => Number(!!b.proyecto_id) - Number(!!a.proyecto_id) || Number(!!b.relativo) - Number(!!a.relativo) || especificidad(b) - especificidad(a))
+  return candidatos[0] ?? null
+}
+
+/**
+ * Semáforo de un valor según los límites configurados (tabla b2b_limites).
+ * Sin límite que aplique: null (no inventa).
+ */
+export function semaforoPorLimites(limites: Limite[], parametro: string, valor: number, ctx: Contexto): Semaforo | null {
+  if (!Number.isFinite(valor)) return null
+  const l = limiteAplicable(
+    limites.filter((x) => x.precaucion_texto == null && x.critico_texto == null),
+    parametro,
+    ctx,
+  )
   if (!l) return null
-  if ((l.critico_max != null && valor >= l.critico_max) || (l.critico_min != null && valor <= l.critico_min)) return 'critico'
-  if ((l.precaucion_max != null && valor >= l.precaucion_max) || (l.precaucion_min != null && valor <= l.precaucion_min)) return 'precaucion'
+  const v = l.relativo ? cambioPct(valor, ctx.referencia as number) : valor
+  if ((l.critico_max != null && v >= l.critico_max) || (l.critico_min != null && v <= l.critico_min)) return 'critico'
+  if ((l.precaucion_max != null && v >= l.precaucion_max) || (l.precaucion_min != null && v <= l.precaucion_min)) return 'precaucion'
+  return 'normal'
+}
+
+/** "18/16/13" → [18, 16, 13]; un "-" o un número que falte queda como null. */
+export function leerIso4406(texto: string | null | undefined): (number | null)[] | null {
+  const partes = (texto ?? '').trim().split('/').map((x) => x.trim())
+  if (partes.length < 2 || partes.length > 3) return null
+  const n = partes.map((x) => (/^\d{1,2}$/.test(x) ? Number(x) : null))
+  if (partes.some((x, i) => x !== '-' && n[i] === null)) return null
+  // Con dos números (formato viejo, sin el de 4 µm) se alinean a la derecha
+  return partes.length === 2 ? [null, ...n] : n
+}
+
+/** ¿Algún número del código llega al del límite? */
+function llega(codigo: (number | null)[], limite: string | null | undefined) {
+  const lim = leerIso4406(limite)
+  if (!lim) return false
+  return codigo.some((x, i) => x != null && lim[i] != null && x >= (lim[i] as number))
+}
+
+/** Semáforo de un código ISO 4406 según los límites de texto. */
+export function semaforoIso(limites: Limite[], texto: string, ctx: Contexto): Semaforo | null {
+  const codigo = leerIso4406(texto)
+  if (!codigo) return null
+  const l = limiteAplicable(
+    limites.filter((x) => x.precaucion_texto != null || x.critico_texto != null),
+    'iso4406',
+    { ...ctx, referencia: null },
+  )
+  if (!l) return null
+  if (llega(codigo, l.critico_texto)) return 'critico'
+  if (llega(codigo, l.precaucion_texto)) return 'precaucion'
   return 'normal'
 }
 
 function especificidad(l: Limite) {
   return (l.componente ? 2 : 0) + (l.tipo_equipo ? 1 : 0)
+}
+
+/** Texto corto de un límite: "≥ 100", "≤ -50 %", "≥ 19/17/14". */
+export function textoUmbral(min: number | null | undefined, max: number | null | undefined, texto: string | null | undefined, relativo?: boolean) {
+  const u = relativo ? ' %' : ''
+  return [min != null ? `≤ ${min}${u}` : '', max != null ? `≥ ${max}${u}` : '', texto ? `≥ ${texto}` : ''].filter(Boolean).join(' · ')
 }

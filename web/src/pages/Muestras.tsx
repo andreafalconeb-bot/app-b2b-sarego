@@ -86,6 +86,7 @@ export default function Muestras() {
           <h1>Muestras de aceite usado</h1>
           <div className="sec chico">Laboratorio Smart Assistance · flujo: {ESTADOS_MUESTRA.map((e) => e.nombre).join(' → ')}</div>
         </div>
+        <Link className="boton primario" to="/importar-lab">Leer PDF del laboratorio</Link>
       </div>
       <AvisoCache desdeCache={datos?.desdeCache ?? false} />
       <ErrorMsg error={error} />

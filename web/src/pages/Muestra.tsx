@@ -142,7 +142,15 @@ export default function MuestraPagina() {
             <Dato t="Horas / km del aceite" v={`${numero(m.horas_aceite)} h · ${numero(m.km_aceite)} km`} />
             <Dato t="Relleno" v={m.relleno_litros != null ? `${m.relleno_litros} L` : '—'} />
             <Dato t="Kit" v={m.kit_id ? 'Asignado' : '—'} />
+            <Dato t="Nº de botella" v={m.numero_botella ?? '—'} />
             <Dato t="Nº del laboratorio" v={m.numero_lab ?? '—'} />
+            {m.datos_lab && (
+              <Dato
+                t="Según el laboratorio"
+                v={[m.datos_lab.equipo, m.datos_lab.id_componente, m.datos_lab.componente, m.datos_lab.marca, m.datos_lab.modelo].filter(Boolean).join(' · ') || '—'}
+              />
+            )}
+            {m.datos_lab?.producto ? <Dato t="Producto analizado" v={String(m.datos_lab.producto)} /> : null}
             <Dato t="Guía de envío" v={m.guia_envio ?? '—'} />
             <Dato t="Enviada" v={fecha(m.fecha_envio)} />
             <Dato t="Recibida por el laboratorio" v={fecha(m.fecha_recepcion_lab)} />
@@ -244,6 +252,7 @@ function PasoActual({ d, guardar, recargar, yo, setError }: {
         )}
         <p className="sec chico" style={{ margin: 0 }}>En la planta es más rápido escanear la etiqueta QR del punto.</p>
         <div className="grid grid-3">
+          <Campo etiqueta="Nº de botella del laboratorio"><input value={(v('numero_botella') as string) ?? ''} placeholder="p000020688" onChange={(e) => set('numero_botella', e.target.value.trim() || null)} /></Campo>
           {num('horas_equipo', 'Horas del equipo')}
           {num('km_equipo', 'Km del equipo')}
           {num('horas_aceite', 'Horas del aceite')}
@@ -260,6 +269,7 @@ function PasoActual({ d, guardar, recargar, yo, setError }: {
     cuerpo = (
       <>
         <div className="grid grid-3">
+          <Campo etiqueta="Nº de botella"><input value={(v('numero_botella') as string) ?? ''} placeholder="p000020688" onChange={(e) => set('numero_botella', e.target.value.trim() || null)} /></Campo>
           <Campo etiqueta="Nº de muestra del laboratorio"><input value={(v('numero_lab') as string) ?? ''} onChange={(e) => set('numero_lab', e.target.value)} /></Campo>
           <Campo etiqueta="Guía de envío"><input value={(v('guia_envio') as string) ?? ''} onChange={(e) => set('guia_envio', e.target.value)} /></Campo>
           <Campo etiqueta="Fecha de envío"><input type="date" value={(v('fecha_envio') as string) ?? hoyISO()} onChange={(e) => set('fecha_envio', e.target.value)} /></Campo>
@@ -396,6 +406,11 @@ function Resultados({ d, puedeEditar, recargar, guardar }: {
     return `${pct >= 0 ? '+' : ''}${pct.toFixed(0)} % vs. nuevo (${ref})`
   }
 
+  const labLim = (codigo: string) => {
+    const r = d.resultados.find((x) => x.parametro_codigo === codigo)
+    return r && (r.lab_min != null || r.lab_max != null) ? `${r.lab_min ?? '—'} – ${r.lab_max ?? '—'}` : null
+  }
+
   const guardarTodo = async () => {
     setError(null)
     setGuardando(true)
@@ -411,7 +426,11 @@ function Resultados({ d, puedeEditar, recargar, guardar }: {
             valor_texto: x.texto || null,
             unidad: par.unidad,
             semaforo: (x.semaforo || semPorLimite(par, x) || null) as Semaforo | null,
-            origen: 'manual',
+            origen: (() => {
+              const antes = d.resultados.find((r) => r.parametro_codigo === codigo)
+              const igual = antes && (antes.valor?.toString() ?? '') === x.valor && (antes.valor_texto ?? '') === x.texto
+              return igual ? antes.origen : 'manual'
+            })(),
           }
         })
       if (filas.length) ok(await supabase.from('b2b_resultados').upsert(filas, { onConflict: 'muestra_id,parametro_codigo' }))
@@ -437,7 +456,7 @@ function Resultados({ d, puedeEditar, recargar, guardar }: {
     <section className="tarjeta pila">
       <div className="fila-entre">
         <h2>Resultados del laboratorio</h2>
-        {puedeEditar && <span className="sec chico">Sube el PDF en "Archivos" y copia aquí los valores</span>}
+        {puedeEditar && <Link className="boton chico" to={`/importar-lab?muestra=${m.id}`}>Leer el PDF del laboratorio</Link>}
       </div>
       {!d.limites.some((l) => limiteAplicable([l], l.parametro_codigo, contexto(l.parametro_codigo))) && (
         <div className="aviso" style={{ margin: 0 }}>
@@ -479,7 +498,11 @@ function Resultados({ d, puedeEditar, recargar, guardar }: {
                           <span className="num">{x.texto || x.valor}</span>
                         )}
                       </td>
-                      <td className="sec chico">{p.unidad ?? ''}{pctNuevo && <div>{pctNuevo}</div>}</td>
+                      <td className="sec chico">
+                        {p.unidad ?? ''}
+                        {pctNuevo && <div>{pctNuevo}</div>}
+                        {labLim(p.codigo) && <div title="Límite que trae el informe del laboratorio (referencia)">lab: {labLim(p.codigo)}</div>}
+                      </td>
                       <td style={{ width: 160 }}>
                         {puedeEditar ? (
                           <Selector valor={x.semaforo} onCambio={(s) => setValores({ ...valores, [p.codigo]: { ...x, semaforo: s } })} opciones={SEMAFORO} vacio={auto ? `Auto: ${SEMAFORO[auto]}` : '—'} />
@@ -498,7 +521,7 @@ function Resultados({ d, puedeEditar, recargar, guardar }: {
       {puedeEditar && (
         <div className="fila">
           <button className="primario" disabled={guardando} onClick={() => void guardarTodo()}>{guardando ? 'Guardando…' : 'Guardar resultados'}</button>
-          <span className="sec chico">La lectura automática del PDF llega en la fase 2; los valores quedan marcados como "manual".</span>
+          <span className="sec chico">Lo que cambies aquí queda marcado como "manual"; lo leído del PDF, como "pdf".</span>
         </div>
       )}
       <ErrorMsg error={error} />

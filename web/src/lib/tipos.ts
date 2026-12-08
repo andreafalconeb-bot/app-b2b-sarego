@@ -239,6 +239,8 @@ export interface Muestra {
   kit_id: string | null
   laboratorio: string
   numero_lab: string | null
+  numero_botella?: string | null
+  datos_lab?: Record<string, unknown> | null
   guia_envio: string | null
   fecha_envio: string | null
   fecha_recepcion_lab: string | null
@@ -283,6 +285,8 @@ export interface Resultado {
   unidad: string | null
   semaforo: Semaforo | null
   origen: string
+  lab_min?: number | null
+  lab_max?: number | null
 }
 
 export interface Kit {

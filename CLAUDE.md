@@ -123,3 +123,16 @@
   no marca: catálogo `b2b_fluidos` (Team → Límites sugeridos → Fluidos,
   lo edita el Administrador) y `fluido_codigo` en el punto y en el límite.
   Sin límites del cliente, la muestra no tiene semáforo y avisa.
+- Informes PDF del laboratorio (Andrea, 8/dic/2026; migración 0163):
+  `/importar-lab` (`pages/ImportarLab.tsx`) lee los PDF de Smart Assistance
+  con pdf.js y reglas, **sin IA** (`lib/pdfLab.ts`, con pruebas; los datos
+  del cliente no salen a ningún servicio). La llave es el **número de
+  botella** (`numero_botella`, se anota al tomar la muestra en el QR); si
+  no está, el número del laboratorio y después el equipo como lo nombra el
+  laboratorio, asociado una vez a un punto (`b2b_lab_equipos`). Si no se
+  ubica, la persona elige el punto; nunca se adivina. Guarda los valores
+  (`origen` 'pdf', `lab_min`/`lab_max` del laboratorio como referencia), el
+  semáforo con los límites del cliente, `datos_lab` y el PDF en la muestra;
+  queda en "Resultado cargado" para que el ingeniero interprete. Avisa si
+  la muestra tardó más de 10 días en llegar al laboratorio o si faltan las
+  horas del componente.

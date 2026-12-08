@@ -22,7 +22,7 @@ interface Datos {
 export default function QrPunto() {
   const { token } = useParams()
   const { yo } = useSesion()
-  const [f, setF] = useState({ horas_equipo: '', km_equipo: '', horas_aceite: '', km_aceite: '', relleno_litros: '', lubricante: '', kit_id: '', notas: '' })
+  const [f, setF] = useState({ numero_botella: '', horas_equipo: '', km_equipo: '', horas_aceite: '', km_aceite: '', relleno_litros: '', lubricante: '', kit_id: '', notas: '' })
   const [fotos, setFotos] = useState<File[]>([])
   const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -73,6 +73,7 @@ export default function QrPunto() {
       estado: 'tomada',
       fecha_toma: new Date().toISOString(),
       tomada_por: yo?.id,
+      numero_botella: f.numero_botella.trim() || null,
       horas_equipo: n(f.horas_equipo),
       km_equipo: n(f.km_equipo),
       horas_aceite: n(f.horas_aceite),
@@ -149,6 +150,13 @@ export default function QrPunto() {
         </section>
       ) : (
         <section className="tarjeta pila">
+          <Campo etiqueta="Nº de botella del laboratorio">
+            <input value={f.numero_botella} placeholder="p000020688" autoCapitalize="none" onChange={(e) => setF({ ...f, numero_botella: e.target.value })} />
+          </Campo>
+          <span className="sec chico" style={{ marginTop: -6 }}>
+            Está en la etiqueta de la botella. Con él, el informe PDF del laboratorio cae solo en este equipo y componente.
+            {!f.numero_botella.trim() && <b> Sin él hay que asociarlo a mano.</b>}
+          </span>
           <div className="grid grid-2">
             <Campo etiqueta="Horas del equipo"><input inputMode="decimal" type="number" value={f.horas_equipo} onChange={(e) => setF({ ...f, horas_equipo: e.target.value })} /></Campo>
             <Campo etiqueta="Km del equipo"><input inputMode="decimal" type="number" value={f.km_equipo} onChange={(e) => setF({ ...f, km_equipo: e.target.value })} /></Campo>

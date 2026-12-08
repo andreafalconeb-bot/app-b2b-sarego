@@ -142,3 +142,10 @@
   Gallos y el cliente de SAREGO es la **OPERACIÓN** (p. ej. RJK CORP). La
   app ubica y recuerda el equipo por la operación, nunca por el cliente
   del informe.
+- Quién asocia la botella (Andrea, 8/dic/2026; migración 0164): el
+  encargado de la cuenta ("Registrar botella" en cada punto de Equipos y
+  muestras, `b2b_registrar_botella`) o el mismo cliente desde Flota
+  (`flota_registrar_muestra`). Si el punto tiene una muestra abierta sin
+  botella se usa esa; una botella ya registrada en otro punto se rechaza.
+  Queda en la bitácora ("El cliente registró la botella…", iniciativa
+  cliente).

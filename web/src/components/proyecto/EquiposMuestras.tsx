@@ -16,6 +16,7 @@ export default function EquiposMuestras({ proyecto, puedeEditar }: PropsPestana)
   const { yo } = useSesion()
   const [equipoEdit, setEquipoEdit] = useState<Partial<Equipo> | null>(null)
   const [puntoEdit, setPuntoEdit] = useState<Partial<PuntoMuestreo> | null>(null)
+  const [puntoBotella, setPuntoBotella] = useState<PuntoMuestreo | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -154,6 +155,7 @@ export default function EquiposMuestras({ proyecto, puedeEditar }: PropsPestana)
                               <div className="fila">
                                 {puedeEditar && <button className="chico" onClick={() => void programar(pt)}>Programar muestra</button>}
                                 <Link className="boton chico" to={'/qr/' + pt.qr_token}>Tomar</Link>
+                                {puedeEditar && <button className="chico" onClick={() => setPuntoBotella(pt)}>Registrar botella</button>}
                                 <button className="chico" onClick={() => void etiquetas([pt])}>QR</button>
                                 {puedeEditar && <button className="chico" onClick={() => setPuntoEdit(pt)}>Editar</button>}
                               </div>
@@ -175,7 +177,7 @@ export default function EquiposMuestras({ proyecto, puedeEditar }: PropsPestana)
           <h2 style={{ marginBottom: 8 }}>Muestras de esta cuenta</h2>
           <div className="tabla-wrap">
             <table>
-              <thead><tr><th>Muestra</th><th>Equipo / punto</th><th>Estado</th><th>Toma</th><th>Resultado</th></tr></thead>
+              <thead><tr><th>Muestra</th><th>Botella</th><th>Equipo / punto</th><th>Estado</th><th>Toma</th><th>Resultado</th></tr></thead>
               <tbody>
                 {muestras.map((m) => {
                   const pt = puntos.find((p) => p.id === m.punto_id)
@@ -183,6 +185,7 @@ export default function EquiposMuestras({ proyecto, puedeEditar }: PropsPestana)
                   return (
                     <tr key={m.id}>
                       <td><Link to={'/muestra/' + m.id} className="mono">{codigoMuestra(m.numero)}</Link></td>
+                      <td className="mono chico">{m.numero_botella ?? '—'}</td>
                       <td className="chico">{eq?.codigo_cliente ?? eq?.marca} · {etiqueta(COMPONENTES, pt?.componente)}</td>
                       <td className="chico">{NOMBRE_ESTADO_MUESTRA[m.estado]}</td>
                       <td className="num">{fecha(m.fecha_toma ?? m.fecha_programada)}</td>
@@ -199,13 +202,25 @@ export default function EquiposMuestras({ proyecto, puedeEditar }: PropsPestana)
       <EditarEquipo equipo={equipoEdit} proyectoId={proyecto.id} onCerrar={() => setEquipoEdit(null)} onHecho={recargar} />
       <section className="tarjeta" style={{ marginTop: 12 }}>
         <details>
-          <summary><b>Límites del semáforo de este cliente</b> <span className="sec chico">(si no tiene, usa los genéricos)</span></summary>
+          <summary><b>Límites del semáforo de este cliente</b> <span className="sec chico">(sin ellos no hay semáforo automático)</span></summary>
           <div style={{ marginTop: 8 }}>
             <LimitesSemaforo proyectoId={proyecto.id} puedeEditar={puedeEditar || yo?.rol === 'ingeniero_jefe'} />
           </div>
         </details>
       </section>
       <EditarPunto punto={puntoEdit} onCerrar={() => setPuntoEdit(null)} onHecho={recargar} />
+      {puntoBotella && (
+        <RegistrarBotella
+          punto={puntoBotella}
+          equipo={equipos.find((e) => e.id === puntoBotella.equipo_id) ?? null}
+          onCerrar={() => setPuntoBotella(null)}
+          onHecho={async (t) => {
+            setPuntoBotella(null)
+            setMsg(t)
+            await recargar()
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -336,6 +351,74 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
       <p className="sec chico" style={{ margin: 0 }}>Con una frecuencia en días, la próxima muestra se recalcula sola cada vez que se toma una.</p>
       <p className="sec chico" style={{ margin: 0 }}>El tipo de fluido define qué límites del semáforo aplican a este punto. Los datos del aceite nuevo salen de la ficha técnica del producto; si los dejas vacíos, se compara contra el valor típico del grado (el que se ve en gris).</p>
       <ErrorMsg error={error} />
+    </Modal>
+  )
+}
+
+/** El encargado de la cuenta asocia la botella del laboratorio a este punto (0164). */
+function RegistrarBotella({ punto, equipo, onCerrar, onHecho }: {
+  punto: PuntoMuestreo
+  equipo: Equipo | null
+  onCerrar: () => void
+  onHecho: (t: string) => Promise<void>
+}) {
+  const [f, setF] = useState({ botella: '', fecha: hoyISO(), horas: '', km: '', horasAceite: '', kmAceite: '', notas: '' })
+  const [error, setError] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const n = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v.replace(',', '.'))) ? null : Number(v.replace(',', '.')))
+  const guardar = async () => {
+    if (!f.botella.trim()) return setError('Escribe el número de la botella.')
+    setError(null)
+    setEnviando(true)
+    try {
+      const r = ok(
+        await supabase.rpc('b2b_registrar_botella', {
+          p_punto: punto.id,
+          p_botella: f.botella.trim(),
+          p_fecha: f.fecha || null,
+          p_horas_equipo: n(f.horas),
+          p_km_equipo: n(f.km),
+          p_horas_aceite: n(f.horasAceite),
+          p_km_aceite: n(f.kmAceite),
+          p_notas: f.notas.trim() || null,
+        }),
+      ) as { numero: number; nueva: boolean }
+      await onHecho(`Botella ${f.botella.trim()} registrada en ${codigoMuestra(r.numero)}${r.nueva ? '' : ' (la muestra ya existía)'}.`)
+    } catch (e) {
+      setError(navigator.onLine ? mensajeError(e) : 'Registrar la botella necesita señal.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+  return (
+    <Modal
+      abierto
+      titulo="Registrar botella del laboratorio"
+      onCerrar={onCerrar}
+      pie={
+        <>
+          <button onClick={onCerrar}>Cancelar</button>
+          <button className="primario" disabled={enviando} onClick={() => void guardar()}>{enviando ? 'Guardando…' : 'Registrar'}</button>
+        </>
+      }
+    >
+      <div className="pila">
+        <span className="chico">
+          {[equipo?.codigo_cliente, etiqueta(TIPOS_EQUIPO, equipo?.tipo), equipo?.marca, equipo?.modelo].filter(Boolean).join(' · ')} · <b>{etiqueta(COMPONENTES, punto.componente)}</b>
+          {punto.descripcion ? ' (' + punto.descripcion + ')' : ''}
+        </span>
+        <div className="grid grid-2">
+          <Campo etiqueta="Nº de botella"><input value={f.botella} placeholder="p000020688" onChange={(e) => setF({ ...f, botella: e.target.value })} /></Campo>
+          <Campo etiqueta="Fecha de la toma"><input type="date" max={hoyISO()} value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></Campo>
+          <Campo etiqueta="Horas del equipo"><input inputMode="decimal" value={f.horas} onChange={(e) => setF({ ...f, horas: e.target.value })} /></Campo>
+          <Campo etiqueta="Km del equipo"><input inputMode="decimal" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></Campo>
+          <Campo etiqueta="Horas del aceite"><input inputMode="decimal" value={f.horasAceite} onChange={(e) => setF({ ...f, horasAceite: e.target.value })} /></Campo>
+          <Campo etiqueta="Km del aceite"><input inputMode="decimal" value={f.kmAceite} onChange={(e) => setF({ ...f, kmAceite: e.target.value })} /></Campo>
+        </div>
+        <Campo etiqueta="Observaciones"><textarea value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} /></Campo>
+        <span className="sec chico">Si el punto tiene una muestra programada sin botella, se usa esa. El cliente también puede registrarla desde Flota.</span>
+        <ErrorMsg error={error} />
+      </div>
     </Modal>
   )
 }

@@ -136,3 +136,9 @@
   queda en "Resultado cargado" para que el ingeniero interprete. Avisa si
   la muestra tardó más de 10 días en llegar al laboratorio o si faltan las
   horas del componente.
+- Cuenta del laboratorio (Andrea, 8/dic/2026): Smart Assistance factura a
+  Servicaucho Los Gallos, el importador de Mobil, a quien SAREGO le compra
+  el lubricante. Por eso en el informe la columna **CLIENTE** es siempre Los
+  Gallos y el cliente de SAREGO es la **OPERACIÓN** (p. ej. RJK CORP). La
+  app ubica y recuerda el equipo por la operación, nunca por el cliente
+  del informe.

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { proximaAproximada } from '../lib/muestreo'
 import { Link } from 'react-router-dom'
 import { supabase, ok } from '../lib/supabase'
 import { leerConCache } from '../lib/offline'
@@ -18,6 +19,9 @@ interface PuntoVencido {
   qr_token: string
   componente: string
   proxima_muestra: string
+  frecuencia_dias: number | null
+  frecuencia_horas: number | null
+  frecuencia_km: number | null
   proyecto_id: string
   b2b_equipos: { codigo_cliente: string | null; marca: string | null } | null
   b2b_proyectos: { razon_social: string; nombre_comercial: string | null } | null
@@ -50,7 +54,7 @@ export default function Muestras() {
             .limit(1000),
           supabase
             .from('b2b_puntos_muestreo')
-            .select('id, qr_token, componente, proxima_muestra, proyecto_id, b2b_equipos(codigo_cliente, marca), b2b_proyectos(razon_social, nombre_comercial)')
+            .select('id, qr_token, componente, proxima_muestra, frecuencia_dias, frecuencia_horas, frecuencia_km, proyecto_id, b2b_equipos(codigo_cliente, marca), b2b_proyectos(razon_social, nombre_comercial)')
             .eq('activo', true)
             .lte('proxima_muestra', hoyISO())
             .order('proxima_muestra'),
@@ -106,11 +110,12 @@ export default function Muestras() {
       {vencidos.length > 0 && (
         <section className="tarjeta" style={{ marginBottom: 12 }}>
           <h2 style={{ marginBottom: 6 }}>Toca muestrear ({vencidos.length})</h2>
+          <p className="sec chico" style={{ marginTop: 0 }}>≈ = fecha aproximada (por horas o km): revisa la lectura del equipo antes de ir.</p>
           <div className="fila">
             {vencidos.slice(0, 30).map((p) => (
               <Link key={p.id} to={'/qr/' + p.qr_token} className="boton chico">
                 {p.b2b_proyectos?.nombre_comercial || p.b2b_proyectos?.razon_social} · {p.b2b_equipos?.codigo_cliente ?? p.b2b_equipos?.marca} · {etiqueta(COMPONENTES, p.componente)}{' '}
-                <span className="sec">({fecha(p.proxima_muestra)})</span>
+                <span className="sec">({proximaAproximada(p) ? '≈ ' : ''}{fecha(p.proxima_muestra)})</span>
               </Link>
             ))}
           </div>

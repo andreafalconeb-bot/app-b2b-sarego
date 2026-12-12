@@ -159,3 +159,9 @@
   ('escaneo', 'doble', 'pdf') y un `botella_verificada_at` nuevo, se rechaza.
   El QR de la botella trae el mismo número impreso (p000324191, foto de
   Andrea 12/dic/2026); el formato no se valida porque puede crecer.
+- Próxima muestra (Andrea, 12/dic/2026; migración 0167): el punto se
+  muestrea cada N días, horas o km (`frecuencia_km` nuevo). Con días la
+  fecha es exacta; con horas o km es **aproximada, solo un recordatorio**
+  ("≈", "Revisar lectura"): la base la estima con el ritmo de uso del
+  equipo entre dos tomas; con varias frecuencias, la que llegue primero.
+  Textos en `lib/muestreo.ts` (con pruebas).

@@ -8,6 +8,8 @@ import { COMPONENTES, ESTADOS_MUESTRA, GRUPOS_PARAMETRO, NOMBRE_ESTADO_MUESTRA, 
 import { codigoMuestra, fecha, fechaHora, hoyISO, numero } from '../lib/formato'
 import { AvisoCache, Campo, Cargando, ErrorMsg, Pill, PillSemaforo, PuntoSemaforo, Selector, mensajeError, useCarga } from '../components/ui'
 import { abrirDocumento, subirDocumento } from '../components/proyecto/Documentos'
+import { CampoBotella } from '../components/CampoBotella'
+import { camposVerificacion, type EstadoBotella } from '../lib/botella'
 import { REFERENCIA_NUEVO, cambioPct, limiteAplicable, semaforoIso, semaforoPorLimites, peor, type Limite } from '../lib/semaforo'
 
 interface Datos {
@@ -210,10 +212,20 @@ function PasoActual({ d, guardar, recargar, yo, setError }: {
 }) {
   const m = d.muestra
   const [f, setF] = useState<Partial<Muestra>>({})
+  const [bot, setBot] = useState<EstadoBotella | null>(null)
   const [kits, setKits] = useState<Kit[]>([])
   useEffect(() => {
     setF({})
+    setBot(null)
   }, [m.estado])
+  // La botella se confirma dos veces (escaneo o escrita dos veces, 0166)
+  const guardarConBotella = (c: Partial<Muestra>, t: string) => {
+    if (bot?.cambio) {
+      if (!bot.listo) return Promise.resolve(setError(bot.problema))
+      c = { ...c, ...camposVerificacion(bot) }
+    }
+    return guardar(c, t)
+  }
   useEffect(() => {
     if (m.estado === 'programada')
       void supabase.from('b2b_kits').select('*').eq('estado', 'disponible').order('codigo').limit(200).then(({ data }) => setKits((data as Kit[]) ?? []))
@@ -251,8 +263,8 @@ function PasoActual({ d, guardar, recargar, yo, setError }: {
           </Campo>
         )}
         <p className="sec chico" style={{ margin: 0 }}>En la planta es más rápido escanear la etiqueta QR del punto.</p>
+        <CampoBotella key={m.estado} inicial={m.numero_botella} opcional onCambio={setBot} />
         <div className="grid grid-3">
-          <Campo etiqueta="Nº de botella del laboratorio"><input value={(v('numero_botella') as string) ?? ''} placeholder="p000020688" onChange={(e) => set('numero_botella', e.target.value.trim() || null)} /></Campo>
           {num('horas_equipo', 'Horas del equipo')}
           {num('km_equipo', 'Km del equipo')}
           {num('horas_aceite', 'Horas del aceite')}
@@ -261,21 +273,21 @@ function PasoActual({ d, guardar, recargar, yo, setError }: {
           <Campo etiqueta="Lubricante"><input value={(v('lubricante') as string) ?? ''} onChange={(e) => set('lubricante', e.target.value)} /></Campo>
         </div>
         <div>
-          <button className="primario" onClick={() => void guardar({ ...f, estado: 'tomada', fecha_toma: new Date().toISOString(), tomada_por: yo }, 'Muestra tomada')}>Registrar toma</button>
+          <button className="primario" onClick={() => void guardarConBotella({ ...f, estado: 'tomada', fecha_toma: new Date().toISOString(), tomada_por: yo }, 'Muestra tomada')}>Registrar toma</button>
         </div>
       </>
     )
   } else if (m.estado === 'tomada') {
     cuerpo = (
       <>
+        <CampoBotella key={m.estado} inicial={m.numero_botella} opcional etiqueta="Nº de botella" onCambio={setBot} />
         <div className="grid grid-3">
-          <Campo etiqueta="Nº de botella"><input value={(v('numero_botella') as string) ?? ''} placeholder="p000020688" onChange={(e) => set('numero_botella', e.target.value.trim() || null)} /></Campo>
           <Campo etiqueta="Nº de muestra del laboratorio"><input value={(v('numero_lab') as string) ?? ''} onChange={(e) => set('numero_lab', e.target.value)} /></Campo>
           <Campo etiqueta="Guía de envío"><input value={(v('guia_envio') as string) ?? ''} onChange={(e) => set('guia_envio', e.target.value)} /></Campo>
           <Campo etiqueta="Fecha de envío"><input type="date" value={(v('fecha_envio') as string) ?? hoyISO()} onChange={(e) => set('fecha_envio', e.target.value)} /></Campo>
         </div>
         <div>
-          <button className="primario" onClick={() => void guardar({ fecha_envio: hoyISO(), ...f, estado: 'enviada' }, 'Enviada al laboratorio')}>Marcar como enviada</button>
+          <button className="primario" onClick={() => void guardarConBotella({ fecha_envio: hoyISO(), ...f, estado: 'enviada' }, 'Enviada al laboratorio')}>Marcar como enviada</button>
         </div>
       </>
     )

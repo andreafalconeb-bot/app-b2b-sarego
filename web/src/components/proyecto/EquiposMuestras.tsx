@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { CampoBotella } from '../CampoBotella'
+import type { EstadoBotella } from '../../lib/botella'
 import { Link } from 'react-router-dom'
 import { supabase, ok } from '../../lib/supabase'
 import { ejecutar, leerConCache } from '../../lib/offline'
@@ -362,19 +364,21 @@ function RegistrarBotella({ punto, equipo, onCerrar, onHecho }: {
   onCerrar: () => void
   onHecho: (t: string) => Promise<void>
 }) {
-  const [f, setF] = useState({ botella: '', fecha: hoyISO(), horas: '', km: '', horasAceite: '', kmAceite: '', notas: '' })
+  const [bot, setBot] = useState<EstadoBotella | null>(null)
+  const [f, setF] = useState({ fecha: hoyISO(), horas: '', km: '', horasAceite: '', kmAceite: '', notas: '' })
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const n = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v.replace(',', '.'))) ? null : Number(v.replace(',', '.')))
   const guardar = async () => {
-    if (!f.botella.trim()) return setError('Escribe el número de la botella.')
+    if (!bot?.valor || !bot.listo || !bot.via) return setError(bot?.problema ?? 'Escribe el número de la botella.')
     setError(null)
     setEnviando(true)
     try {
       const r = ok(
         await supabase.rpc('b2b_registrar_botella', {
           p_punto: punto.id,
-          p_botella: f.botella.trim(),
+          p_botella: bot.valor,
+          p_verificacion: bot.via,
           p_fecha: f.fecha || null,
           p_horas_equipo: n(f.horas),
           p_km_equipo: n(f.km),
@@ -383,7 +387,7 @@ function RegistrarBotella({ punto, equipo, onCerrar, onHecho }: {
           p_notas: f.notas.trim() || null,
         }),
       ) as { numero: number; nueva: boolean }
-      await onHecho(`Botella ${f.botella.trim()} registrada en ${codigoMuestra(r.numero)}${r.nueva ? '' : ' (la muestra ya existía)'}.`)
+      await onHecho(`Botella ${bot.valor} registrada en ${codigoMuestra(r.numero)}${r.nueva ? '' : ' (la muestra ya existía)'}.`)
     } catch (e) {
       setError(navigator.onLine ? mensajeError(e) : 'Registrar la botella necesita señal.')
     } finally {
@@ -407,8 +411,8 @@ function RegistrarBotella({ punto, equipo, onCerrar, onHecho }: {
           {[equipo?.codigo_cliente, etiqueta(TIPOS_EQUIPO, equipo?.tipo), equipo?.marca, equipo?.modelo].filter(Boolean).join(' · ')} · <b>{etiqueta(COMPONENTES, punto.componente)}</b>
           {punto.descripcion ? ' (' + punto.descripcion + ')' : ''}
         </span>
+        <CampoBotella onCambio={setBot} />
         <div className="grid grid-2">
-          <Campo etiqueta="Nº de botella"><input value={f.botella} placeholder="p000020688" onChange={(e) => setF({ ...f, botella: e.target.value })} /></Campo>
           <Campo etiqueta="Fecha de la toma"><input type="date" max={hoyISO()} value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></Campo>
           <Campo etiqueta="Horas del equipo"><input inputMode="decimal" value={f.horas} onChange={(e) => setF({ ...f, horas: e.target.value })} /></Campo>
           <Campo etiqueta="Km del equipo"><input inputMode="decimal" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></Campo>

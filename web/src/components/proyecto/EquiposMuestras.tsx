@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { notaProxima, proximaAproximada, textoFrecuencia } from '../../lib/muestreo'
 import { CampoBotella } from '../CampoBotella'
 import type { EstadoBotella } from '../../lib/botella'
 import { Link } from 'react-router-dom'
@@ -136,12 +137,11 @@ export default function EquiposMuestras({ proyecto, puedeEditar }: PropsPestana)
                           <tr key={pt.id}>
                             <td><b>{etiqueta(COMPONENTES, pt.componente)}</b>{pt.descripcion && <div className="sec chico">{pt.descripcion}</div>}</td>
                             <td className="chico">{pt.lubricante_actual ?? '—'}{pt.capacidad_litros ? ` · ${pt.capacidad_litros} L` : ''}</td>
-                            <td className="chico">
-                              {pt.frecuencia_dias ? `cada ${pt.frecuencia_dias} días` : ''}
-                              {pt.frecuencia_horas ? ` · ${pt.frecuencia_horas} h` : ''}
-                              {!pt.frecuencia_dias && !pt.frecuencia_horas && 'Puntual'}
+                            <td className="chico">{textoFrecuencia(pt)}</td>
+                            <td className="num" title={proximaAproximada(pt) ? 'Fecha aproximada: recordatorio según el ritmo de uso del equipo' : undefined}>
+                              {pt.proxima_muestra ? (proximaAproximada(pt) ? '≈ ' : '') + fecha(pt.proxima_muestra) : proximaAproximada(pt) ? <span className="sec chico">sin recordatorio</span> : '—'}{' '}
+                              {vencida && (proximaAproximada(pt) ? <Pill tono="ambar">Revisar lectura</Pill> : <Pill tono="alerta">Toca</Pill>)}
                             </td>
-                            <td className="num">{fecha(pt.proxima_muestra)} {vencida && <Pill tono="alerta">Toca</Pill>}</td>
                             <td>
                               {u ? (
                                 <Link to={'/muestra/' + u.id} className="fila chico">
@@ -308,6 +308,8 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
   }
   const set = (k: keyof PuntoMuestreo, v: string) => setF((x) => ({ ...x, [k]: v }))
   const ref = (fluidos ?? []).find((x) => x.codigo === f.fluido_codigo)
+  const num0 = (v: unknown) => (v === '' || v == null ? null : Number(v))
+  const fr = { frecuencia_dias: num0(f.frecuencia_dias), frecuencia_horas: num0(f.frecuencia_horas), frecuencia_km: num0(f.frecuencia_km) }
   const n = (v: unknown) => (v === '' || v == null ? null : Number(v))
 
   const guardar = async () => {
@@ -323,6 +325,7 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
       tbn_nuevo: n(f.tbn_nuevo),
       frecuencia_dias: n(f.frecuencia_dias),
       frecuencia_horas: n(f.frecuencia_horas),
+      frecuencia_km: n(f.frecuencia_km),
       proxima_muestra: f.proxima_muestra || null,
     }
     try {
@@ -339,7 +342,7 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
     <Modal abierto={punto !== null} titulo={f.id ? 'Editar punto de muestreo' : 'Nuevo punto de muestreo'} onCerrar={onCerrar} pie={<><button onClick={onCerrar}>Cancelar</button><button className="primario" onClick={() => void guardar()}>Guardar</button></>}>
       <div className="grid grid-2">
         <Campo etiqueta="Componente"><Selector valor={f.componente} onCambio={(v) => set('componente', v)} opciones={COMPONENTES} /></Campo>
-        <Campo etiqueta="Detalle"><input id="pt-desc" value={f.descripcion ?? ''} onChange={(e) => set('descripcion', e.target.value)} placeholder="Diferencial trasero" /></Campo>
+        <Campo etiqueta="Detalle"><input id="pt-desc" value={f.descripcion ?? ''} onChange={(e) => set('descripcion', e.target.value)} placeholder="Ej.: trasero, lado izquierdo" /></Campo>
         <Campo etiqueta="Lubricante en uso"><input id="pt-lub" value={f.lubricante_actual ?? ''} onChange={(e) => set('lubricante_actual', e.target.value)} placeholder="Mobil Delvac 1300 Super 15W-40" /></Campo>
         <Campo etiqueta="Capacidad (L)"><input id="pt-cap" type="number" value={f.capacidad_litros ?? ''} onChange={(e) => set('capacidad_litros', e.target.value)} /></Campo>
         <Campo etiqueta="Tipo de fluido y grado"><Selector valor={f.fluido_codigo ?? ''} onCambio={(v) => set('fluido_codigo', v)} opciones={Object.fromEntries((fluidos ?? []).map((x) => [x.codigo, x.nombre]))} vacio="Elige el fluido" /></Campo>
@@ -348,9 +351,10 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
         <Campo etiqueta="Aceite nuevo: TBN (mg KOH/g)"><input type="number" step="any" inputMode="decimal" value={f.tbn_nuevo ?? ''} placeholder={ref?.tbn_ref ? `típico ${ref.tbn_ref}` : ''} onChange={(e) => set('tbn_nuevo', e.target.value)} /></Campo>
         <Campo etiqueta="Muestrear cada (días)"><input id="pt-dias" type="number" value={f.frecuencia_dias ?? ''} onChange={(e) => set('frecuencia_dias', e.target.value)} /></Campo>
         <Campo etiqueta="o cada (horas de operación)"><input id="pt-horas" type="number" value={f.frecuencia_horas ?? ''} onChange={(e) => set('frecuencia_horas', e.target.value)} /></Campo>
-        <Campo etiqueta="Próxima muestra"><input id="pt-prox" type="date" value={f.proxima_muestra ?? ''} onChange={(e) => set('proxima_muestra', e.target.value)} /></Campo>
+        <Campo etiqueta="o cada (km)"><input id="pt-km" type="number" value={f.frecuencia_km ?? ''} onChange={(e) => set('frecuencia_km', e.target.value)} /></Campo>
+        <Campo etiqueta={proximaAproximada(fr) ? 'Próxima muestra (aproximada, recordatorio)' : 'Próxima muestra'}><input id="pt-prox" type="date" value={f.proxima_muestra ?? ''} onChange={(e) => set('proxima_muestra', e.target.value)} /></Campo>
       </div>
-      <p className="sec chico" style={{ margin: 0 }}>Con una frecuencia en días, la próxima muestra se recalcula sola cada vez que se toma una.</p>
+      <p className="sec chico" style={{ margin: 0 }}>{notaProxima(fr)}</p>
       <p className="sec chico" style={{ margin: 0 }}>El tipo de fluido define qué límites del semáforo aplican a este punto. Los datos del aceite nuevo salen de la ficha técnica del producto; si los dejas vacíos, se compara contra el valor típico del grado (el que se ve en gris).</p>
       <ErrorMsg error={error} />
     </Modal>

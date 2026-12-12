@@ -157,3 +157,5 @@
   en la toma (QR del punto y Muestra), "Registrar botella" y el envío. La
   base lo exige: si cambia `numero_botella` sin `botella_verificacion`
   ('escaneo', 'doble', 'pdf') y un `botella_verificada_at` nuevo, se rechaza.
+  El QR de la botella trae el mismo número impreso (p000324191, foto de
+  Andrea 12/dic/2026); el formato no se valida porque puede crecer.

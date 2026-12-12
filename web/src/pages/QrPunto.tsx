@@ -8,6 +8,8 @@ import { COMPONENTES, NOMBRE_ESTADO_MUESTRA, TIPOS_EQUIPO, etiqueta } from '../l
 import { codigoMuestra, fecha, numero } from '../lib/formato'
 import { AvisoCache, Campo, Cargando, ErrorMsg, PillSemaforo, mensajeError, useCarga } from '../components/ui'
 import { subirDocumento } from '../components/proyecto/Documentos'
+import { CampoBotella } from '../components/CampoBotella'
+import { camposVerificacion, type EstadoBotella } from '../lib/botella'
 
 interface Datos {
   punto: PuntoMuestreo
@@ -22,7 +24,8 @@ interface Datos {
 export default function QrPunto() {
   const { token } = useParams()
   const { yo } = useSesion()
-  const [f, setF] = useState({ numero_botella: '', horas_equipo: '', km_equipo: '', horas_aceite: '', km_aceite: '', relleno_litros: '', lubricante: '', kit_id: '', notas: '' })
+  const [bot, setBot] = useState<EstadoBotella | null>(null)
+  const [f, setF] = useState({ horas_equipo: '', km_equipo: '', horas_aceite: '', km_aceite: '', relleno_litros: '', lubricante: '', kit_id: '', notas: '' })
   const [fotos, setFotos] = useState<File[]>([])
   const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -67,13 +70,14 @@ export default function QrPunto() {
 
   const registrar = async () => {
     setError(null)
+    if (bot?.cambio && !bot.listo) return setError(bot.problema)
     setGuardando(true)
     const kit = f.kit_id || d.abierta?.kit_id || null
     const cambios = {
       estado: 'tomada',
       fecha_toma: new Date().toISOString(),
       tomada_por: yo?.id,
-      numero_botella: f.numero_botella.trim() || null,
+      ...(bot?.cambio ? camposVerificacion(bot) : {}),
       horas_equipo: n(f.horas_equipo),
       km_equipo: n(f.km_equipo),
       horas_aceite: n(f.horas_aceite),
@@ -150,12 +154,10 @@ export default function QrPunto() {
         </section>
       ) : (
         <section className="tarjeta pila">
-          <Campo etiqueta="Nº de botella del laboratorio">
-            <input value={f.numero_botella} placeholder="p000020688" autoCapitalize="none" onChange={(e) => setF({ ...f, numero_botella: e.target.value })} />
-          </Campo>
+          <CampoBotella inicial={d.abierta?.numero_botella} opcional onCambio={setBot} />
           <span className="sec chico" style={{ marginTop: -6 }}>
             Está en la etiqueta de la botella. Con él, el informe PDF del laboratorio cae solo en este equipo y componente.
-            {!f.numero_botella.trim() && <b> Sin él hay que asociarlo a mano.</b>}
+            {!bot?.valor && <b> Sin él hay que asociarlo a mano.</b>} Se confirma dos veces: escanea el código de la botella o escribe el número otra vez.
           </span>
           <div className="grid grid-2">
             <Campo etiqueta="Horas del equipo"><input inputMode="decimal" type="number" value={f.horas_equipo} onChange={(e) => setF({ ...f, horas_equipo: e.target.value })} /></Campo>

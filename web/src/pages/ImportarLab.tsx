@@ -276,7 +276,7 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
       if (dest.muestra) {
         const m = dest.muestra
         const cambios: Record<string, unknown> = { ...comun }
-        if (!m.numero_botella && inf.botella) cambios.numero_botella = inf.botella
+        if (!m.numero_botella && inf.botella) Object.assign(cambios, { numero_botella: inf.botella, botella_verificacion: 'pdf', botella_verificada_at: new Date().toISOString() })
         if (!m.numero_lab && inf.numeroLab) cambios.numero_lab = inf.numeroLab
         if (!m.fecha_toma && inf.fechaToma) cambios.fecha_toma = inf.fechaToma + 'T12:00:00'
         if (m.horas_aceite == null && m.km_aceite == null && inf.usoAceite != null) cambios[enKm ? 'km_aceite' : 'horas_aceite'] = inf.usoAceite
@@ -292,6 +292,7 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
           estado: 'resultado_cargado',
           fecha_toma: inf.fechaToma ? inf.fechaToma + 'T12:00:00' : null,
           numero_botella: inf.botella,
+          ...(inf.botella ? { botella_verificacion: 'pdf', botella_verificada_at: new Date().toISOString() } : {}),
           numero_lab: inf.numeroLab,
           lubricante: inf.producto,
           [enKm ? 'km_aceite' : 'horas_aceite']: inf.usoAceite,

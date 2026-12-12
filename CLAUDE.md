@@ -149,3 +149,11 @@
   botella se usa esa; una botella ya registrada en otro punto se rechaza.
   Queda en la bitácora ("El cliente registró la botella…", iniciativa
   cliente).
+- Botella confirmada dos veces (Andrea, 12/dic/2026; migración 0166): el
+  número de botella se escanea (QR o código de barras de la etiqueta, en el
+  mismo teléfono, sin internet: `BarcodeDetector` o ZXing) y se escribe, o
+  se escribe dos veces (la segunda no deja pegar). Componente común
+  `components/CampoBotella.tsx` y lógica en `lib/botella.ts` (con pruebas),
+  en la toma (QR del punto y Muestra), "Registrar botella" y el envío. La
+  base lo exige: si cambia `numero_botella` sin `botella_verificacion`
+  ('escaneo', 'doble', 'pdf') y un `botella_verificada_at` nuevo, se rechaza.

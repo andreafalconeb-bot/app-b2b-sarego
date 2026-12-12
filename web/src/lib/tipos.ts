@@ -240,6 +240,8 @@ export interface Muestra {
   laboratorio: string
   numero_lab: string | null
   numero_botella?: string | null
+  botella_verificacion?: 'escaneo' | 'doble' | 'pdf' | null
+  botella_verificada_at?: string | null
   datos_lab?: Record<string, unknown> | null
   guia_envio: string | null
   fecha_envio: string | null

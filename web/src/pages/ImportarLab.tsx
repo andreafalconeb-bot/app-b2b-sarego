@@ -8,6 +8,8 @@ import { codigoMuestra, fecha, numero } from '../lib/formato'
 import { Campo, ErrorMsg, Pill, PillSemaforo, PuntoSemaforo, mensajeError } from '../components/ui'
 import { subirDocumento } from '../components/proyecto/Documentos'
 import { claveEquipoLab, leerInformeLab, lineasDelPdf, type InformeLab } from '../lib/pdfLab'
+import { resultadosDelLibro } from '../lib/excelLab'
+import { abrirLibro } from '../lib/xlsx'
 import { REFERENCIA_NUEVO, peor, semaforoIso, semaforoPorLimites, type Contexto, type Limite } from '../lib/semaforo'
 
 /** El punto de muestreo con lo necesario para el semáforo y para mostrarlo. */
@@ -17,6 +19,7 @@ interface PuntoLab {
   equipo_id: string
   componente: string
   descripcion: string | null
+  sa_componente: string | null
   fluido_codigo: string | null
   visc40_nuevo: number | null
   visc100_nuevo: number | null
@@ -32,13 +35,14 @@ interface MuestraLab {
   fecha_toma: string | null
   numero_botella: string | null
   numero_lab: string | null
+  sa_registrada_at: string | null
   horas_aceite: number | null
   km_aceite: number | null
   lubricante: string | null
   punto_id: string
 }
 
-type Como = 'muestra_fija' | 'botella' | 'numero_lab' | 'equipo_recordado' | 'elegido'
+type Como = 'muestra_fija' | 'botella' | 'numero_lab' | 'componente_sa' | 'equipo_recordado' | 'elegido'
 
 interface Destino {
   punto: PuntoLab
@@ -50,6 +54,8 @@ interface Destino {
 interface Item {
   id: string
   archivo: File
+  /** 'excel': una fila del Excel de resultados de Smart Assistance (el archivo no se guarda: trae a varios clientes). */
+  fuente: 'pdf' | 'excel'
   leyendo: boolean
   informe?: InformeLab
   error?: string
@@ -61,14 +67,15 @@ interface Item {
 }
 
 const SEL_PUNTO =
-  'id, proyecto_id, equipo_id, componente, descripcion, fluido_codigo, visc40_nuevo, visc100_nuevo, tbn_nuevo, b2b_equipos(tipo, marca, modelo, codigo_cliente), b2b_proyectos(razon_social, nombre_comercial)'
-const SEL_MUESTRA = 'id, numero, estado, fecha_toma, numero_botella, numero_lab, horas_aceite, km_aceite, lubricante, punto_id'
+  'id, proyecto_id, equipo_id, componente, descripcion, sa_componente, fluido_codigo, visc40_nuevo, visc100_nuevo, tbn_nuevo, b2b_equipos(tipo, marca, modelo, codigo_cliente), b2b_proyectos(razon_social, nombre_comercial)'
+const SEL_MUESTRA = 'id, numero, estado, fecha_toma, numero_botella, numero_lab, sa_registrada_at, horas_aceite, km_aceite, lubricante, punto_id'
 const ANTES_DEL_RESULTADO = ['programada', 'kit_entregado', 'tomada', 'enviada', 'recibida_lab']
 
 const COMO: Record<Como, string> = {
   muestra_fija: 'la muestra desde la que abriste esta pantalla',
   botella: 'el número de botella',
   numero_lab: 'el número del laboratorio',
+  componente_sa: 'el código del componente en Smart Assistance',
   equipo_recordado: 'el equipo del laboratorio, asociado antes a este punto',
   elegido: 'lo elegiste tú',
 }
@@ -101,9 +108,27 @@ async function buscarDestino(inf: InformeLab, muestraFija: string | null): Promi
     const { data } = await supabase.from('b2b_muestras').select(SEL_MUESTRA).eq('numero_lab', inf.numeroLab).neq('estado', 'anulada').limit(1)
     if (data?.length) return destinoDeMuestra(data[0] as MuestraLab, 'numero_lab')
   }
+  if (inf.idComponente) {
+    const p = await puntoPorComponenteSA(inf.idComponente, inf.operacion)
+    if (p) return { punto: p, muestra: null, como: 'componente_sa', conResultados: 0 }
+  }
   const { data: alias } = await supabase.from('b2b_lab_equipos').select('punto_id').eq('clave', claveEquipoLab(inf)).maybeSingle()
   if (alias) return { punto: await cargarPunto(alias.punto_id as string), muestra: null, como: 'equipo_recordado', conResultados: 0 }
   return null
+}
+
+const simple = (s: string | null | undefined) =>
+  (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\b(C\.?A|S\.?A|S\.?R\.?L)\.?\s*$/, '').replace(/[^A-Z0-9]+/g, '')
+
+/** El punto con ese código de componente de Smart Assistance; si varios clientes lo usan, el de la operación. */
+async function puntoPorComponenteSA(codigo: string, operacion: string | null): Promise<PuntoLab | null> {
+  const esc = codigo.trim().replace(/[\\%_]/g, (c) => '\\' + c)
+  const { data } = await supabase.from('b2b_puntos_muestreo').select(SEL_PUNTO).ilike('sa_componente', esc).eq('activo', true)
+  const ps = (data as unknown as PuntoLab[]) ?? []
+  if (ps.length <= 1) return ps[0] ?? null
+  const op = simple(operacion)
+  const delCliente = ps.filter((p) => op && [p.b2b_proyectos?.razon_social, p.b2b_proyectos?.nombre_comercial].some((n) => simple(n) && (simple(n).includes(op) || op.includes(simple(n)))))
+  return delCliente.length === 1 ? delCliente[0] : null
 }
 
 const nombreProyecto = (p: PuntoLab) => p.b2b_proyectos?.nombre_comercial || p.b2b_proyectos?.razon_social || 'Proyecto'
@@ -121,6 +146,7 @@ export default function ImportarLab() {
   const muestraFija = params.get('muestra')
   const permisos = usePermisos()
   const [items, setItems] = useState<Item[]>([])
+  const [avisosExcel, setAvisosExcel] = useState<string[]>([])
   const [parametros, setParametros] = useState<Parametro[]>([])
   const [fluidos, setFluidos] = useState<Fluido[]>([])
   const [limites, setLimites] = useState<Record<string, Limite[]>>({})
@@ -144,8 +170,10 @@ export default function ImportarLab() {
   const cambiar = (id: string, c: Partial<Item>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...c } : x)))
 
   const agregar = async (archivos: FileList | null) => {
-    const nuevos = [...(archivos ?? [])].filter((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf')
-    const its: Item[] = nuevos.map((archivo) => ({ id: crypto.randomUUID(), archivo, leyendo: true, recordar: true, reemplazar: false }))
+    const todos = [...(archivos ?? [])]
+    for (const x of todos.filter((f) => /\.xlsx$/i.test(f.name))) await agregarExcel(x)
+    const nuevos = todos.filter((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf')
+    const its: Item[] = nuevos.map((archivo) => ({ id: crypto.randomUUID(), archivo, fuente: 'pdf', leyendo: true, recordar: true, reemplazar: false }))
     setItems((xs) => [...xs, ...its])
     for (const it of its) {
       try {
@@ -158,25 +186,55 @@ export default function ImportarLab() {
     }
   }
 
+  // El Excel de "Descargar resultados": una tarjeta por muestra con resultados
+  const agregarExcel = async (archivo: File) => {
+    try {
+      const r = resultadosDelLibro(abrirLibro(await archivo.arrayBuffer()))
+      setAvisosExcel((a) => [...a, ...r.avisos.map((x) => `${archivo.name}: ${x}`)])
+      const its: Item[] = r.informes.map((informe) => ({ id: crypto.randomUUID(), archivo, fuente: 'excel', leyendo: true, informe, recordar: true, reemplazar: false }))
+      setItems((xs) => [...xs, ...its])
+      for (const it of its) {
+        try {
+          cambiar(it.id, { leyendo: false, destino: await buscarDestino(it.informe!, null) })
+        } catch (e) {
+          cambiar(it.id, { leyendo: false, error: mensajeError(e) })
+        }
+      }
+    } catch (e) {
+      setAvisosExcel((a) => [...a, `${archivo.name}: no pude leerlo. ${mensajeError(e)}`])
+    }
+  }
+
   if (permisos.soloLectura) return <div className="aviso">Tu rol solo lee: no puede cargar resultados.</div>
 
   return (
     <>
       <div className="titulo-pagina">
         <div>
-          <h1>Leer informes del laboratorio</h1>
+          <h1>Leer resultados del laboratorio</h1>
           <div className="sec chico">
-            Sube los PDF de Smart Assistance (uno o varios, también los viejos para tener la tendencia). La app lee los valores sin IA y los
-            ubica por el <b>número de botella</b>; si no lo encuentra, por el número del laboratorio o por el equipo que ya asociaste antes.
-            Revisas y guardas.
+            Sube el <b>Excel</b> de Smart Assistance (Descargar resultados → formato excel) o los <b>PDF</b> de sus informes, también los viejos
+            para tener la tendencia. La app lee los valores sin IA y los ubica por el <b>número de botella</b>; si no lo encuentra, por el
+            número del laboratorio, el código del componente en Smart Assistance o el equipo que ya asociaste antes. Revisas y guardas.
           </div>
         </div>
         <Link className="boton" to="/muestras">Ver muestras</Link>
       </div>
 
       <section className="tarjeta pila" style={{ marginBottom: 12 }}>
-        <input type="file" accept="application/pdf,.pdf" multiple onChange={(e) => void agregar(e.target.files)} />
+        <input
+          type="file"
+          accept="application/pdf,.pdf,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          multiple
+          onChange={(e) => void agregar(e.target.files)}
+        />
         {muestraFija && <span className="sec chico">Un solo PDF va a la muestra desde la que entraste.</span>}
+        <span className="sec chico">El Excel trae a varios clientes: se guardan sus valores en cada muestra, pero el archivo no se adjunta a ningún proyecto.</span>
+        {avisosExcel.length > 0 && (
+          <div className="aviso chico" style={{ margin: 0 }}>
+            {avisosExcel.map((a, i) => <div key={i}>{a}</div>)}
+          </div>
+        )}
       </section>
 
       <div className="pila">
@@ -207,11 +265,12 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
   const [error, setError] = useState<string | null>(null)
   const inf = it.informe
   const dest = it.destino
-  if (it.leyendo) return <section className="tarjeta">Leyendo {it.archivo.name}…</section>
+  const nombreFuente = it.fuente === 'excel' ? `${it.archivo.name} · ${it.informe?.botella ?? ''}` : it.archivo.name
+  if (it.leyendo) return <section className="tarjeta">Leyendo {nombreFuente}…</section>
   if (it.error || !inf)
     return (
       <section className="tarjeta pila">
-        <b>{it.archivo.name}</b>
+        <b>{nombreFuente}</b>
         <ErrorMsg error={it.error ?? 'Sin datos.'} />
         <div><button className="chico" onClick={quitar}>Quitar</button></div>
       </section>
@@ -262,7 +321,13 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
         componente: inf.componente, marca: inf.marca, modelo: inf.modelo, contacto: inf.contacto, producto: inf.producto,
         nivel_servicio: inf.nivelServicio, solicitud: inf.solicitud, estado: inf.estadoTexto, comentario: inf.comentario,
         uso_componente: inf.usoComponente, unidad_uso_componente: inf.unidadUsoComponente, fecha_informe: inf.fechaInforme, archivo: it.archivo.name,
+        fuente: it.fuente,
+        ...(inf.extra ?? {}),
+        ...(it.fuente === 'excel'
+          ? { estados_lab: Object.fromEntries(conocidos.filter((v) => v.estadoLab).map((v) => [v.codigo!, v.estadoLab!])) }
+          : {}),
       }
+      const ahora = new Date().toISOString()
       const enKm = /km|kil/i.test(inf.unidadUsoAceite ?? '')
       const comun = {
         fecha_recepcion_lab: inf.fechaRecepcion,
@@ -282,6 +347,7 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
         if (m.horas_aceite == null && m.km_aceite == null && inf.usoAceite != null) cambios[enKm ? 'km_aceite' : 'horas_aceite'] = inf.usoAceite
         if (!m.lubricante && inf.producto) cambios.lubricante = inf.producto
         if (ANTES_DEL_RESULTADO.includes(m.estado)) cambios.estado = 'resultado_cargado'
+        if (!m.sa_registrada_at) cambios.sa_registrada_at = ahora // si el laboratorio la reporta, está registrada
         ok(await supabase.from('b2b_muestras').update(cambios).eq('id', m.id))
         muestraId = m.id
         numeroM = m.numero
@@ -294,6 +360,7 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
           numero_botella: inf.botella,
           ...(inf.botella ? { botella_verificacion: 'pdf', botella_verificada_at: new Date().toISOString() } : {}),
           numero_lab: inf.numeroLab,
+          sa_registrada_at: ahora,
           lubricante: inf.producto,
           [enKm ? 'km_aceite' : 'horas_aceite']: inf.usoAceite,
           ...comun,
@@ -309,16 +376,20 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
         valor_texto: v.texto,
         unidad: parametros.find((p) => p.codigo === v.codigo)?.unidad ?? v.unidad,
         semaforo: semaforo(v.codigo!, v.valor, v.texto),
-        origen: 'pdf',
+        origen: it.fuente,
         lab_min: v.labMin,
         lab_max: v.labMax,
       }))
       if (filas.length) ok(await supabase.from('b2b_resultados').upsert(filas, { onConflict: 'muestra_id,parametro_codigo' }))
-      if (it.recordar && dest.como !== 'equipo_recordado')
+      // El punto aprende su código de componente de Smart Assistance
+      if (inf.idComponente && !dest.punto.sa_componente)
+        await supabase.from('b2b_puntos_muestreo').update({ sa_componente: inf.idComponente }).eq('id', dest.punto.id)
+      if (it.recordar && dest.como !== 'equipo_recordado' && dest.como !== 'componente_sa')
         await supabase
           .from('b2b_lab_equipos')
           .upsert({ clave: claveEquipoLab(inf), texto: [inf.operacion, inf.equipo, inf.idComponente, inf.componente, inf.marca, inf.modelo].filter(Boolean).join(' · '), punto_id: dest.punto.id }, { onConflict: 'clave' })
-      await subirDocumento({
+      if (it.fuente === 'pdf')
+        await subirDocumento({
         proyectoId: dest.punto.proyecto_id,
         archivo: it.archivo,
         categoria: 'analisis_aceite',
@@ -332,6 +403,20 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
       setError(mensajeError(e))
     }
   }
+
+  // Del Excel vuelven también las ya cargadas: se muestran en una línea
+  if (it.fuente === 'excel' && yaCargada && !it.reemplazar && !it.guardada)
+    return (
+      <section className="tarjeta fila-entre">
+        <span className="chico">
+          <b className="mono">{inf.botella}</b> · ya cargada en <Link to={`/muestra/${dest!.muestra!.id}`}>{codigoMuestra(dest!.muestra!.numero)}</Link> ({dest!.conResultados} resultados)
+        </span>
+        <span className="fila">
+          <label className="check chico"><input type="checkbox" checked={it.reemplazar} onChange={(e) => cambiar({ reemplazar: e.target.checked })} /> Reemplazar</label>
+          <button className="chico" onClick={quitar}>Quitar</button>
+        </span>
+      </section>
+    )
 
   return (
     <section className="tarjeta pila">
@@ -348,7 +433,7 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
           </div>
           <div className="sec chico">
             Tomada {fecha(inf.fechaToma)} · recibida {fecha(inf.fechaRecepcion)} · informe {fecha(inf.fechaInforme)} · aceite {numero(inf.usoAceite)} {inf.unidadUsoAceite ?? ''} ·{' '}
-            {inf.producto ?? 'producto sin indicar'} · {it.archivo.name}
+            {inf.producto ?? 'producto sin indicar'} · {nombreFuente}
           </div>
         </div>
         {!it.guardada && <button className="chico" onClick={quitar}>Quitar</button>}
@@ -388,7 +473,7 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
 
       <div className="tabla-wrap">
         <table>
-          <thead><tr><th>Parámetro</th><th>Valor</th><th>Límite del lab</th><th>Semáforo del cliente</th></tr></thead>
+          <thead><tr><th>Parámetro</th><th>Valor</th><th>{it.fuente === 'excel' ? 'Estado del lab' : 'Límite del lab'}</th><th>Semáforo del cliente</th></tr></thead>
           <tbody>
             {inf.valores.map((v, i) => {
               const p = parametros.find((x) => x.codigo === v.codigo)
@@ -397,7 +482,11 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
                 <tr key={i} style={p ? undefined : { opacity: 0.55 }}>
                   <td>{p?.nombre ?? v.etiqueta}{!p && <span className="sec chico"> · no se guarda</span>}</td>
                   <td className="num">{v.texto ?? v.valor ?? '—'} <span className="sec chico">{p?.unidad ?? v.unidad ?? ''}</span></td>
-                  <td className="sec chico">{v.labMin != null || v.labMax != null ? `${v.labMin ?? '—'} – ${v.labMax ?? '—'}` : '—'}</td>
+                  <td className="sec chico">
+                    {it.fuente === 'excel'
+                      ? v.estadoLab ? SEMAFORO[v.estadoLab] : '—'
+                      : v.labMin != null || v.labMax != null ? `${v.labMin ?? '—'} – ${v.labMax ?? '—'}` : '—'}
+                  </td>
                   <td>{s ? <span className="fila"><PuntoSemaforo s={s} /> {SEMAFORO[s]}</span> : <span className="sec chico">—</span>}</td>
                 </tr>
               )
@@ -412,7 +501,7 @@ function TarjetaInforme({ it, parametros, fluidos, limites, cambiar, quitar }: {
           <button className="primario" disabled={it.guardando} onClick={() => void guardar()}>
             {it.guardando ? 'Guardando…' : `Guardar ${conocidos.length} resultados`}
           </button>
-          {dest.como !== 'equipo_recordado' && (
+          {dest.como !== 'equipo_recordado' && dest.como !== 'componente_sa' && (
             <label className="check chico">
               <input type="checkbox" checked={it.recordar} onChange={(e) => cambiar({ recordar: e.target.checked })} /> Recordar que este equipo del laboratorio es este punto
             </label>

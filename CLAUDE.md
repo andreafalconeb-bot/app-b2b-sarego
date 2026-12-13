@@ -175,3 +175,18 @@
   lubricante) → botella; si falta el equipo o el componente se crea ahí
   (`EditarEquipo` / `EditarPunto` exportados de `EquiposMuestras.tsx`).
   "Registrar muestra" (con botella) o "Solo programar".
+- Smart Assistance con Excel (Andrea, 13/dic/2026; migración 0169), mientras
+  Terpel da la API (la documentada en Postman solo lee resultados y equipos,
+  con `x-api-key` + token por cliente). Registro: `/smart-assistance`
+  (`pages/RegistroSA.tsx`) llena la plantilla que baja Smart Assistance por
+  operación ("Registro de muestras con Excel") con las muestras con botella
+  sin `sa_registrada_at`; la persona la sube allá y marca "las aceptó".
+  Proyecto = operación (`sa_operacion`, `sa_nivel_servicio`); punto =
+  componente (`sa_componente`, único por proyecto, se aprende al leer
+  resultados). Edad del componente = lectura del equipo; del producto =
+  horas o km del aceite. Resultados: `/importar-lab` acepta el Excel de
+  "Descargar resultados" (mismos campos que la API; `lib/excelLab.ts`,
+  `lib/xlsx.ts`, con pruebas, sin IA ni servicios): cruza por botella, luego
+  por `sa_componente`; origen 'excel'; el Excel no se adjunta (trae a varios
+  clientes). Agua solo de Karl Fischer (ppm seguro). "alerta" de Smart
+  Assistance se toma como precaución (falta confirmar con ellos).

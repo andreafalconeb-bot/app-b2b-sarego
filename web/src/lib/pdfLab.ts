@@ -20,6 +20,8 @@ export interface ValorLab {
   /** Límites que trae el informe (referencia, el semáforo usa los del cliente). */
   labMin: number | null
   labMax: number | null
+  /** El estado que el laboratorio le da a este ensayo (Excel de Smart Assistance). */
+  estadoLab?: Semaforo | null
 }
 
 export interface InformeLab {
@@ -50,6 +52,8 @@ export interface InformeLab {
   comentario: string | null
   valores: ValorLab[]
   avisos: string[]
+  /** Otros datos del informe que se guardan tal cual en datos_lab. */
+  extra?: Record<string, string | null>
 }
 
 const SIMBOLOS: Record<string, string> = {

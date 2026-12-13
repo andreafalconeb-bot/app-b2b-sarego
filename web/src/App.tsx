@@ -13,6 +13,7 @@ import Semillas from './pages/Semillas'
 import ProyectoPagina from './pages/Proyecto'
 import Muestras from './pages/Muestras'
 import ImportarLab from './pages/ImportarLab'
+import RegistroSA from './pages/RegistroSA'
 import MuestraPagina from './pages/Muestra'
 import QrPunto from './pages/QrPunto'
 import Kits from './pages/Kits'
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="/muestras" element={<Muestras />} />
         <Route path="/muestra/:id" element={<MuestraPagina />} />
         <Route path="/importar-lab" element={<ImportarLab />} />
+        <Route path="/smart-assistance" element={<RegistroSA />} />
         <Route path="/qr/:token" element={<QrPunto />} />
         <Route path="/kits" element={<Kits />} />
         <Route path="/equipo" element={<Equipo />} />

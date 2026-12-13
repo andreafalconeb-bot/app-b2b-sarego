@@ -210,6 +210,8 @@ export interface PuntoMuestreo {
   frecuencia_horas: number | null
   frecuencia_km?: number | null
   producto_codigo?: string | null
+  /** Código del componente en Smart Assistance (migración 0169). */
+  sa_componente?: string | null
   frecuencia_dias: number | null
   proxima_muestra: string | null
   qr_token: string

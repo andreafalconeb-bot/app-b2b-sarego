@@ -209,6 +209,7 @@ export interface PuntoMuestreo {
   tbn_nuevo?: number | null
   frecuencia_horas: number | null
   frecuencia_km?: number | null
+  producto_codigo?: string | null
   frecuencia_dias: number | null
   proxima_muestra: string | null
   qr_token: string

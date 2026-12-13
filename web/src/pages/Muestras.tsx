@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { NuevaMuestra } from '../components/NuevaMuestra'
 import { proximaAproximada } from '../lib/muestreo'
 import { Link } from 'react-router-dom'
 import { supabase, ok } from '../lib/supabase'
@@ -41,6 +42,7 @@ export default function Muestras() {
   const [bandeja, setBandeja] = useState<string>('tomar')
   const [texto, setTexto] = useState('')
   const [soloCriticas, setSoloCriticas] = useState(false)
+  const [nueva, setNueva] = useState(false)
 
   const { datos, error, cargando } = useCarga(
     () =>
@@ -90,8 +92,12 @@ export default function Muestras() {
           <h1>Muestras de aceite usado</h1>
           <div className="sec chico">Laboratorio Smart Assistance · flujo: {ESTADOS_MUESTRA.map((e) => e.nombre).join(' → ')}</div>
         </div>
-        <Link className="boton primario" to="/importar-lab">Leer PDF del laboratorio</Link>
+        <div className="fila">
+          <button className="primario" onClick={() => setNueva(true)}>+ Nueva muestra</button>
+          <Link className="boton" to="/importar-lab">Leer PDF del laboratorio</Link>
+        </div>
       </div>
+      {nueva && <NuevaMuestra onCerrar={() => setNueva(false)} />}
       <AvisoCache desdeCache={datos?.desdeCache ?? false} />
       <ErrorMsg error={error} />
 

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { SelectorLubricante } from '../SelectorLubricante'
+import { sugerirFluido } from '../../lib/lubricante'
 import { notaProxima, proximaAproximada, textoFrecuencia } from '../../lib/muestreo'
 import { CampoBotella } from '../CampoBotella'
 import type { EstadoBotella } from '../../lib/botella'
@@ -227,7 +229,7 @@ export default function EquiposMuestras({ proyecto, puedeEditar }: PropsPestana)
   )
 }
 
-function EditarEquipo({ equipo, proyectoId, onCerrar, onHecho }: { equipo: Partial<Equipo> | null; proyectoId: string; onCerrar: () => void; onHecho: () => Promise<void> }) {
+export function EditarEquipo({ equipo, proyectoId, onCerrar, onHecho, onCreado }: { equipo: Partial<Equipo> | null; proyectoId: string; onCerrar: () => void; onHecho: () => Promise<void>; onCreado?: (id: string) => void }) {
   const [f, setF] = useState<Partial<Equipo>>({})
   const [cargado, setCargado] = useState<Partial<Equipo> | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -254,11 +256,13 @@ function EditarEquipo({ equipo, proyectoId, onCerrar, onHecho }: { equipo: Parti
       notas: f.notas || null,
     }
     try {
+      const nuevoId = f.id ? null : crypto.randomUUID()
       const r = f.id
         ? await ejecutar({ tipo: 'update', tabla: 'b2b_equipos', id: f.id, cambios: fila }, 'Equipo')
-        : await ejecutar({ tipo: 'insert', tabla: 'b2b_equipos', fila: { id: crypto.randomUUID(), ...fila } }, 'Equipo nuevo')
+        : await ejecutar({ tipo: 'insert', tabla: 'b2b_equipos', fila: { id: nuevoId, ...fila } }, 'Equipo nuevo')
       onCerrar()
       if (!r.encolada) await onHecho()
+      if (nuevoId && !r.encolada) onCreado?.(nuevoId)
     } catch (e) {
       setError(mensajeError(e))
     }
@@ -296,7 +300,7 @@ function EditarEquipo({ equipo, proyectoId, onCerrar, onHecho }: { equipo: Parti
   )
 }
 
-function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestreo> | null; onCerrar: () => void; onHecho: () => Promise<void> }) {
+export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Partial<PuntoMuestreo> | null; onCerrar: () => void; onHecho: () => Promise<void>; onCreado?: (id: string) => void }) {
   const { datos: fluidos } = useCarga(async () => ok(await supabase.from('b2b_fluidos').select('*').eq('activo', true).order('orden')) as Fluido[], [])
   const [f, setF] = useState<Partial<PuntoMuestreo>>({})
   const [cargado, setCargado] = useState<Partial<PuntoMuestreo> | null>(null)
@@ -318,6 +322,7 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
       componente: f.componente ?? 'otro',
       descripcion: f.descripcion || null,
       lubricante_actual: f.lubricante_actual || null,
+      producto_codigo: f.lubricante_actual ? f.producto_codigo || null : null,
       fluido_codigo: f.fluido_codigo || null,
       capacidad_litros: n(f.capacidad_litros),
       visc40_nuevo: n(f.visc40_nuevo),
@@ -329,10 +334,12 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
       proxima_muestra: f.proxima_muestra || null,
     }
     try {
+      const nuevoId = f.id ? null : crypto.randomUUID()
       if (f.id) ok(await supabase.from('b2b_puntos_muestreo').update(fila).eq('id', f.id))
-      else ok(await supabase.from('b2b_puntos_muestreo').insert(fila))
+      else ok(await supabase.from('b2b_puntos_muestreo').insert({ id: nuevoId, ...fila }))
       onCerrar()
       await onHecho()
+      if (nuevoId) onCreado?.(nuevoId)
     } catch (e) {
       setError(mensajeError(e))
     }
@@ -343,7 +350,19 @@ function EditarPunto({ punto, onCerrar, onHecho }: { punto: Partial<PuntoMuestre
       <div className="grid grid-2">
         <Campo etiqueta="Componente"><Selector valor={f.componente} onCambio={(v) => set('componente', v)} opciones={COMPONENTES} /></Campo>
         <Campo etiqueta="Detalle"><input id="pt-desc" value={f.descripcion ?? ''} onChange={(e) => set('descripcion', e.target.value)} placeholder="Ej.: trasero, lado izquierdo" /></Campo>
-        <Campo etiqueta="Lubricante en uso"><input id="pt-lub" value={f.lubricante_actual ?? ''} onChange={(e) => set('lubricante_actual', e.target.value)} placeholder="Mobil Delvac 1300 Super 15W-40" /></Campo>
+        <Campo etiqueta="Lubricante en uso">
+          <SelectorLubricante
+            key={f.id ?? 'nuevo'}
+            componente={f.componente}
+            valor={{ producto: f.lubricante_actual ?? '', codigo: f.producto_codigo ?? null }}
+            onCambio={(l) =>
+              setF((x) => {
+                const sug = l.codigo && !x.fluido_codigo ? sugerirFluido(l.producto, x.componente, fluidos ?? []) : null
+                return { ...x, lubricante_actual: l.producto, producto_codigo: l.codigo, ...(sug ? { fluido_codigo: sug } : {}) }
+              })
+            }
+          />
+        </Campo>
         <Campo etiqueta="Capacidad (L)"><input id="pt-cap" type="number" value={f.capacidad_litros ?? ''} onChange={(e) => set('capacidad_litros', e.target.value)} /></Campo>
         <Campo etiqueta="Tipo de fluido y grado"><Selector valor={f.fluido_codigo ?? ''} onCambio={(v) => set('fluido_codigo', v)} opciones={Object.fromEntries((fluidos ?? []).map((x) => [x.codigo, x.nombre]))} vacio="Elige el fluido" /></Campo>
         <Campo etiqueta="Aceite nuevo: viscosidad a 40 °C (cSt)"><input type="number" step="any" inputMode="decimal" value={f.visc40_nuevo ?? ''} placeholder={ref?.visc40_ref ? `típico ${ref.visc40_ref}` : ''} onChange={(e) => set('visc40_nuevo', e.target.value)} /></Campo>

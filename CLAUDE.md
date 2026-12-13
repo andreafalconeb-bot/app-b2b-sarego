@@ -165,3 +165,13 @@
   ("≈", "Revisar lectura"): la base la estima con el ritmo de uso del
   equipo entre dos tomas; con varias frecuencias, la que llegue primero.
   Textos en `lib/muestreo.ts` (con pruebas).
+- Lubricante del punto y Nueva muestra (Andrea, 13/dic/2026; migración
+  0168): el lubricante en uso se elige del catálogo de SAREGO
+  (`components/SelectorLubricante.tsx`, rpc `flota_catalogo_fluidos`, el
+  mismo de Flota) o "Otro proveedor"; `producto_codigo` guarda el SKU. Del
+  grado del nombre se sugiere el tipo de fluido si calza uno solo
+  (`lib/lubricante.ts`, con pruebas). Menú Muestras → "+ Nueva muestra"
+  (`components/NuevaMuestra.tsx`): cliente → equipo → componente (con su
+  lubricante) → botella; si falta el equipo o el componente se crea ahí
+  (`EditarEquipo` / `EditarPunto` exportados de `EquiposMuestras.tsx`).
+  "Registrar muestra" (con botella) o "Solo programar".

@@ -94,7 +94,8 @@ export default function Muestras() {
         </div>
         <div className="fila">
           <button className="primario" onClick={() => setNueva(true)}>+ Nueva muestra</button>
-          <Link className="boton" to="/importar-lab">Leer PDF del laboratorio</Link>
+          <Link className="boton" to="/smart-assistance">Registrar en Smart Assistance</Link>
+          <Link className="boton" to="/importar-lab">Leer resultados (Excel o PDF)</Link>
         </div>
       </div>
       {nueva && <NuevaMuestra onCerrar={() => setNueva(false)} />}

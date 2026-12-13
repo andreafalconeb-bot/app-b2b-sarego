@@ -1,3 +1,4 @@
+import { mensajeErrorSA } from '../../lib/excelLab'
 import { useState } from 'react'
 import { SelectorLubricante } from '../SelectorLubricante'
 import { sugerirFluido } from '../../lib/lubricante'
@@ -332,6 +333,7 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
       frecuencia_horas: n(f.frecuencia_horas),
       frecuencia_km: n(f.frecuencia_km),
       proxima_muestra: f.proxima_muestra || null,
+      sa_componente: f.sa_componente?.trim() || null,
     }
     try {
       const nuevoId = f.id ? null : crypto.randomUUID()
@@ -341,7 +343,7 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
       await onHecho()
       if (nuevoId) onCreado?.(nuevoId)
     } catch (e) {
-      setError(mensajeError(e))
+      setError(mensajeErrorSA(mensajeError(e)))
     }
   }
 
@@ -372,6 +374,7 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
         <Campo etiqueta="o cada (horas de operación)"><input id="pt-horas" type="number" value={f.frecuencia_horas ?? ''} onChange={(e) => set('frecuencia_horas', e.target.value)} /></Campo>
         <Campo etiqueta="o cada (km)"><input id="pt-km" type="number" value={f.frecuencia_km ?? ''} onChange={(e) => set('frecuencia_km', e.target.value)} /></Campo>
         <Campo etiqueta={proximaAproximada(fr) ? 'Próxima muestra (aproximada, recordatorio)' : 'Próxima muestra'}><input id="pt-prox" type="date" value={f.proxima_muestra ?? ''} onChange={(e) => set('proxima_muestra', e.target.value)} /></Campo>
+        <Campo etiqueta="Código del componente en Smart Assistance"><input id="pt-sa" value={f.sa_componente ?? ''} onChange={(e) => set('sa_componente', e.target.value)} placeholder="Ej.: CATC13" /></Campo>
       </div>
       <p className="sec chico" style={{ margin: 0 }}>{notaProxima(fr)}</p>
       <p className="sec chico" style={{ margin: 0 }}>El tipo de fluido define qué límites del semáforo aplican a este punto. Los datos del aceite nuevo salen de la ficha técnica del producto; si los dejas vacíos, se compara contra el valor típico del grado (el que se ve en gris).</p>

@@ -63,7 +63,30 @@ export function Modal({ abierto, titulo, onCerrar, children, pie }: {
   )
 }
 
-export function Campo({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+/** ⓘ con una nota: al pasar el mouse o, en el teléfono, al tocarlo. */
+export function Info({ texto }: { texto: string }) {
+  const [abierto, setAbierto] = useState(false)
+  return (
+    <span
+      className="info"
+      title={texto}
+      role="button"
+      tabIndex={0}
+      aria-label={texto}
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        setAbierto((x) => !x)
+      }}
+      onMouseLeave={() => setAbierto(false)}
+      onBlur={() => setAbierto(false)}
+    >
+      ⓘ{abierto && <span className="info-nota">{texto}</span>}
+    </span>
+  )
+}
+
+export function Campo({ etiqueta, children }: { etiqueta: ReactNode; children: ReactNode }) {
   return (
     <label className="campo">
       <span>{etiqueta}</span>

@@ -269,6 +269,9 @@ export interface MuestraParaSA {
   fechaToma: string | null
   horasEquipo: number | null
   kmEquipo: number | null
+  /** Lectura del equipo al instalar o reparar el componente (null = original). */
+  horasBaseComponente?: number | null
+  kmBaseComponente?: number | null
   horasAceite: number | null
   kmAceite: number | null
   rellenoLitros: number | null
@@ -284,6 +287,13 @@ const dma = (iso: string) => {
 const siNo = (b: boolean | null) => (b == null ? '' : b ? 'SI' : 'NO')
 const num = (n: number | null) => (n == null ? '' : String(Math.round(n * 100) / 100))
 
+/** Horas o km del componente: lectura del equipo menos la de cuando se instaló o reparó. */
+export function edadComponente(m: MuestraParaSA): { valor: number; unidad: 'horas' | 'km' } | null {
+  if (m.horasEquipo != null) return { valor: m.horasEquipo - (m.horasBaseComponente ?? 0), unidad: 'horas' }
+  if (m.kmEquipo != null) return { valor: m.kmEquipo - (m.kmBaseComponente ?? 0), unidad: 'km' }
+  return null
+}
+
 /** Lo que impide registrar la muestra con la plantilla (vacío = lista). */
 export function problemasMuestraSA(m: MuestraParaSA, p: PlantillaMuestras, hoy = new Date()): string[] {
   const out: string[] = []
@@ -292,6 +302,8 @@ export function problemasMuestraSA(m: MuestraParaSA, p: PlantillaMuestras, hoy =
   else if (p.listas.componente?.length && !p.listas.componente.some((c) => c.toUpperCase() === m.componente!.toUpperCase()))
     out.push(`el componente ${m.componente} no está en la plantilla de esta operación (créalo en Smart Assistance)`)
   if (!m.nivel) out.push('falta el nivel de servicio')
+  const edad = edadComponente(m)
+  if (edad && edad.valor < 0) out.push(`la lectura del equipo es menor que la de cuando se instaló el componente (revisa el punto)`)
   if (!m.fechaToma) out.push('sin fecha de toma')
   else {
     const f = new Date(m.fechaToma.slice(0, 10) + 'T12:00:00')
@@ -317,13 +329,11 @@ export function filaPlantilla(m: MuestraParaSA, p: PlantillaMuestras): string[] 
   poner('nivel', deLista('nivel', m.nivel))
   poner('envase', (m.botella ?? '').trim())
   if (m.fechaToma) poner('fecha', dma(m.fechaToma))
-  // Edad del componente: la lectura del equipo (horómetro u odómetro)
-  if (m.horasEquipo != null) {
-    poner('edadComponente', num(m.horasEquipo))
-    poner('unidadComponente', deLista('unidadComponente', 'horas'))
-  } else if (m.kmEquipo != null) {
-    poner('edadComponente', num(m.kmEquipo))
-    poner('unidadComponente', deLista('unidadComponente', 'km'))
+  // Edad del componente: lectura del equipo menos la de cuando se instaló o reparó
+  const edad = edadComponente(m)
+  if (edad && edad.valor >= 0) {
+    poner('edadComponente', num(edad.valor))
+    poner('unidadComponente', deLista('unidadComponente', edad.unidad))
   }
   if (m.horasAceite != null) {
     poner('edadProducto', num(m.horasAceite))

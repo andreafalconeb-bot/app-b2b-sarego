@@ -6,7 +6,7 @@ import { COMPONENTES, TIPOS_EQUIPO, etiqueta } from '../lib/catalogos'
 import { codigoMuestra, fecha } from '../lib/formato'
 import { Campo, ErrorMsg, Pill, mensajeError } from '../components/ui'
 import { abrirLibro, escribirFilas, guardarLibro, type Libro } from '../lib/xlsx'
-import { filaPlantilla, leerPlantillaMuestras, mensajeErrorSA, problemasMuestraSA, type MuestraParaSA, type PlantillaMuestras } from '../lib/excelLab'
+import { edadComponente, filaPlantilla, leerPlantillaMuestras, mensajeErrorSA, problemasMuestraSA, type MuestraParaSA, type PlantillaMuestras } from '../lib/excelLab'
 
 interface Proyecto {
   id: string
@@ -35,6 +35,8 @@ interface MuestraSA {
     componente: string
     descripcion: string | null
     sa_componente: string | null
+    horas_equipo_componente: number | null
+    km_equipo_componente: number | null
     b2b_equipos: { codigo_cliente: string | null; tipo: string | null; marca: string | null; modelo: string | null } | null
   } | null
 }
@@ -103,7 +105,7 @@ export default function RegistroSA() {
       await supabase
         .from('b2b_muestras')
         .select(
-          'id, numero, estado, fecha_toma, numero_botella, horas_equipo, km_equipo, horas_aceite, km_aceite, relleno_litros, cambio_lubricante, cambio_filtro, punto_id, b2b_puntos_muestreo(id, componente, descripcion, sa_componente, b2b_equipos(codigo_cliente, tipo, marca, modelo))',
+          'id, numero, estado, fecha_toma, numero_botella, horas_equipo, km_equipo, horas_aceite, km_aceite, relleno_litros, cambio_lubricante, cambio_filtro, punto_id, b2b_puntos_muestreo(id, componente, descripcion, sa_componente, horas_equipo_componente, km_equipo_componente, b2b_equipos(codigo_cliente, tipo, marca, modelo))',
         )
         .eq('proyecto_id', p.id)
         .is('sa_registrada_at', null)
@@ -132,6 +134,8 @@ export default function RegistroSA() {
     fechaToma: fechaLocal(m.fecha_toma),
     horasEquipo: m.horas_equipo,
     kmEquipo: m.km_equipo,
+    horasBaseComponente: m.b2b_puntos_muestreo?.horas_equipo_componente ?? null,
+    kmBaseComponente: m.b2b_puntos_muestreo?.km_equipo_componente ?? null,
     horasAceite: m.horas_aceite,
     kmAceite: m.km_aceite,
     rellenoLitros: m.relleno_litros,
@@ -307,7 +311,12 @@ export default function RegistroSA() {
                         <td><SiNo valor={m.cambio_lubricante} onCambio={(v) => void guardarCambio(m, 'cambio_lubricante', v)} /></td>
                         <td><SiNo valor={m.cambio_filtro} onCambio={(v) => void guardarCambio(m, 'cambio_filtro', v)} /></td>
                         <td className="chico">
-                          {m.horas_equipo != null ? `${m.horas_equipo} h equipo` : m.km_equipo != null ? `${m.km_equipo} km equipo` : <Pill tono="ambar">sin lectura</Pill>}
+                          {(() => {
+                            const e = edadComponente(paraSA(m))
+                            if (!e) return <Pill tono="ambar">sin lectura del equipo</Pill>
+                            const base = e.unidad === 'horas' ? pt?.horas_equipo_componente : pt?.km_equipo_componente
+                            return `${e.valor} ${e.unidad === 'horas' ? 'h' : 'km'} componente${base != null ? '' : ' (= equipo)'}`
+                          })()}
                           {' · '}
                           {m.horas_aceite != null ? `${m.horas_aceite} h aceite` : m.km_aceite != null ? `${m.km_aceite} km aceite` : 'aceite sin dato'}
                         </td>
@@ -321,7 +330,8 @@ export default function RegistroSA() {
           )}
 
           <span className="sec chico">
-            La edad del componente va con la lectura del equipo (horómetro u odómetro) y la del producto con las horas o km del aceite. El
+            Las horas del componente son la lectura del equipo en la toma menos la de cuando se instaló o reparó (se anota en el punto de
+            muestreo; si no está, se toma la del equipo). Las del producto son las horas o km del aceite. El
             componente de Smart Assistance queda guardado en el punto: la próxima vez sale solo. Si un componente no está en la lista, créalo
             primero en Smart Assistance y baja la plantilla otra vez.
           </span>

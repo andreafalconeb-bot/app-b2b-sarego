@@ -183,10 +183,19 @@
   sin `sa_registrada_at`; la persona la sube allá y marca "las aceptó".
   Proyecto = operación (`sa_operacion`, `sa_nivel_servicio`); punto =
   componente (`sa_componente`, único por proyecto, se aprende al leer
-  resultados). Edad del componente = lectura del equipo; del producto =
-  horas o km del aceite. Resultados: `/importar-lab` acepta el Excel de
+  resultados). Edad del componente = lectura del equipo menos
+  `horas_equipo_componente` / `km_equipo_componente` del punto (lectura al
+  instalarlo o repararlo, 0170; vacío = original); del producto = horas o
+  km del aceite. Resultados: `/importar-lab` acepta el Excel de
   "Descargar resultados" (mismos campos que la API; `lib/excelLab.ts`,
   `lib/xlsx.ts`, con pruebas, sin IA ni servicios): cruza por botella, luego
   por `sa_componente`; origen 'excel'; el Excel no se adjunta (trae a varios
   clientes). Agua solo de Karl Fischer (ppm seguro). "alerta" de Smart
   Assistance se toma como precaución (falta confirmar con ellos).
+- Ficha del lubricante (Andrea, 14/dic/2026; migración 0170): al elegir un
+  lubricante de SAREGO en el punto se cargan viscosidad a 40 y 100 °C y TBN
+  del aceite nuevo desde `b2b_lubricante_datos` (por el nombre del
+  catálogo; valores típicos leídos de `productos.ficha_tecnica_url`, la
+  corrigen el Administrador o el Jefe de ingeniería). La fecha del punto se
+  llama "Chequeo próxima muestra", con ⓘ (`Info` en `components/ui.tsx`):
+  con horas o km es aproximada y hay que chequear la lectura.

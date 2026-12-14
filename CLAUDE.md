@@ -210,3 +210,14 @@
   pone en un punto con ese producto queda para los siguientes (trigger de la
   base, solo llena vacíos). "alerta" de Smart Assistance = **crítico** (es su
   nivel más grave: normal / precaución / alerta).
+- Catálogos de Smart Assistance al crear equipos (Andrea, 14/dic/2026;
+  migración 0172): copia de los catálogos del laboratorio (tipos de equipo,
+  tipos de componente con lo que piden obligatorio, marcas y modelos),
+  cargada una vez y guardada en el teléfono (`components/useCatalogoSA.ts`).
+  En `EditarEquipo`: "Tipo en Smart Assistance" (`sa_tipo_equipo`,
+  sugerido desde el tipo propio con `SA_TIPO_EQUIPO`) y marca / modelo con
+  lista y la escritura del laboratorio al salir del campo (avisa si no
+  está). En `EditarPunto`: "Tipo de componente en Smart Assistance"
+  (`sa_tipo_componente`, `SA_TIPO_COMPONENTE`) y lo que allá piden
+  obligatorio. Lógica en `lib/catalogoSA.ts` (con pruebas). El tipo propio
+  sigue mandando en el semáforo.

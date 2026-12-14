@@ -2,6 +2,8 @@ import { mensajeErrorSA } from '../../lib/excelLab'
 import { useState } from 'react'
 import { SelectorLubricante } from '../SelectorLubricante'
 import { sugerirFluido } from '../../lib/lubricante'
+import { SA_TIPO_COMPONENTE, SA_TIPO_EQUIPO, marcaSA, modeloSA, obligatoriosSA, sugerirTipoSA } from '../../lib/catalogoSA'
+import { useCatalogoSA } from '../useCatalogoSA'
 import { estadoRevision, nombreCatalogo, type DatosLubricante } from '../../lib/fichaLubricante'
 import { notaProxima, proximaAproximada, textoFrecuencia } from '../../lib/muestreo'
 import { CampoBotella } from '../CampoBotella'
@@ -242,15 +244,22 @@ export function EditarEquipo({ equipo, proyectoId, onCerrar, onHecho, onCreado }
   }
   const set = (k: keyof Equipo, v: string) => setF((x) => ({ ...x, [k]: v }))
   const n = (v: unknown) => (v === '' || v == null ? null : Number(v))
+  // Catálogos de Smart Assistance (0172): tipo, marca y modelo con su escritura
+  const sa = useCatalogoSA()
+  const tipoSA = f.sa_tipo_equipo ?? sugerirTipoSA(f.tipo ?? 'otro', SA_TIPO_EQUIPO, sa.tiposEquipo)
+  const marca = marcaSA(f.marca, sa.marcas)
+  const modelo = modeloSA(f.modelo, marca)
+  const hayCatalogo = sa.marcas.length > 0
 
   const guardar = async () => {
     const fila = {
       proyecto_id: proyectoId,
+      sa_tipo_equipo: tipoSA || null,
       sede: f.sede || null,
       codigo_cliente: f.codigo_cliente || null,
       tipo: f.tipo ?? 'otro',
-      marca: f.marca || null,
-      modelo: f.modelo || null,
+      marca: (marca?.nombre ?? f.marca?.trim()) || null,
+      modelo: (modelo ?? f.modelo?.trim()) || null,
       anio: n(f.anio),
       placa_serial: f.placa_serial || null,
       horometro: n(f.horometro),
@@ -288,8 +297,23 @@ export function EditarEquipo({ equipo, proyectoId, onCerrar, onHecho, onCreado }
           </select>
         </Campo>
         <Campo etiqueta="Código en el cliente"><input id="eq-cod" value={f.codigo_cliente ?? ''} onChange={(e) => set('codigo_cliente', e.target.value)} placeholder="Unidad 14" /></Campo>
-        <Campo etiqueta="Marca"><input id="eq-marca" value={f.marca ?? ''} onChange={(e) => set('marca', e.target.value)} /></Campo>
-        <Campo etiqueta="Modelo"><input id="eq-modelo" value={f.modelo ?? ''} onChange={(e) => set('modelo', e.target.value)} /></Campo>
+        <Campo etiqueta={<>Tipo en Smart Assistance <Info texto="Como lo nombra el laboratorio. Se sugiere según el tipo de arriba; cámbialo si no calza (por ejemplo, un tractor de oruga es BULLDOZER). El tipo de arriba sigue definiendo los límites del semáforo." /></>}>
+          <select id="eq-tipo-sa" value={tipoSA ?? ''} onChange={(e) => set('sa_tipo_equipo', e.target.value)}>
+            <option value="">Sin definir</option>
+            {tipoSA && !sa.tiposEquipo.some((t) => t.nombre === tipoSA) && <option value={tipoSA}>{tipoSA}</option>}
+            {sa.tiposEquipo.map((t) => <option key={t.sa_id} value={t.nombre}>{t.nombre}</option>)}
+          </select>
+        </Campo>
+        <Campo etiqueta="Marca">
+          <input id="eq-marca" list="sa-marcas" value={f.marca ?? ''} onChange={(e) => set('marca', e.target.value)} onBlur={() => marca && marca.nombre !== f.marca && set('marca', marca.nombre)} autoComplete="off" />
+          <datalist id="sa-marcas">{sa.marcas.filter((m) => m.ambito === 'equipo').map((m) => <option key={m.sa_id} value={m.nombre} />)}</datalist>
+          {hayCatalogo && f.marca?.trim() && !marca && <span className="sec chico">No está en el catálogo de Smart Assistance: revisa cómo se escribe o habrá que pedir que la creen allá.</span>}
+        </Campo>
+        <Campo etiqueta="Modelo">
+          <input id="eq-modelo" list="sa-modelos" value={f.modelo ?? ''} onChange={(e) => set('modelo', e.target.value)} onBlur={() => modelo && modelo !== f.modelo && set('modelo', modelo)} autoComplete="off" />
+          <datalist id="sa-modelos">{(marca?.modelos ?? []).map((m) => <option key={m} value={m} />)}</datalist>
+          {marca && f.modelo?.trim() && !modelo && <span className="sec chico">Smart Assistance no tiene ese modelo de {marca.nombre}: revisa la escritura o quedará como modelo nuevo.</span>}
+        </Campo>
         <Campo etiqueta="Año"><input id="eq-anio" type="number" value={f.anio ?? ''} onChange={(e) => set('anio', e.target.value)} /></Campo>
         <Campo etiqueta="Placa / serial"><input id="eq-placa" value={f.placa_serial ?? ''} onChange={(e) => set('placa_serial', e.target.value)} /></Campo>
         <Campo etiqueta="Horómetro (h)"><input id="eq-horas" type="number" value={f.horometro ?? ''} onChange={(e) => set('horometro', e.target.value)} /></Campo>
@@ -314,6 +338,9 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
   }
   const set = (k: keyof PuntoMuestreo, v: string) => setF((x) => ({ ...x, [k]: v }))
   const ref = (fluidos ?? []).find((x) => x.codigo === f.fluido_codigo)
+  const sa = useCatalogoSA()
+  const tipoCompSA = f.sa_tipo_componente ?? sugerirTipoSA(f.componente ?? 'otro', SA_TIPO_COMPONENTE, sa.tiposComponente)
+  const pideSA = obligatoriosSA(sa.tiposComponente.find((t) => t.nombre === tipoCompSA))
   const num0 = (v: unknown) => (v === '' || v == null ? null : Number(v))
   const fr = { frecuencia_dias: num0(f.frecuencia_dias), frecuencia_horas: num0(f.frecuencia_horas), frecuencia_km: num0(f.frecuencia_km) }
   const n = (v: unknown) => (v === '' || v == null ? null : Number(v))
@@ -349,6 +376,7 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
       frecuencia_km: n(f.frecuencia_km),
       proxima_muestra: f.proxima_muestra || null,
       sa_componente: f.sa_componente?.trim() || null,
+      sa_tipo_componente: tipoCompSA || null,
       horas_equipo_componente: n(f.horas_equipo_componente),
       km_equipo_componente: n(f.km_equipo_componente),
     }
@@ -411,6 +439,14 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
           <input type="number" inputMode="decimal" value={f.km_equipo_componente ?? ''} onChange={(e) => set('km_equipo_componente', e.target.value)} placeholder="Vacío = original" />
         </Campo>
         <Campo etiqueta="Código del componente en Smart Assistance"><input id="pt-sa" value={f.sa_componente ?? ''} onChange={(e) => set('sa_componente', e.target.value)} placeholder="Ej.: CATC13" /></Campo>
+        <Campo etiqueta={<>Tipo de componente en Smart Assistance <Info texto="Como lo nombra el laboratorio. Se sugiere según el componente; cámbialo si no calza." /></>}>
+          <select id="pt-tipo-sa" value={tipoCompSA ?? ''} onChange={(e) => set('sa_tipo_componente', e.target.value)}>
+            <option value="">Sin definir</option>
+            {tipoCompSA && !sa.tiposComponente.some((t) => t.nombre === tipoCompSA) && <option value={tipoCompSA}>{tipoCompSA}</option>}
+            {sa.tiposComponente.filter((t, i, l) => l.findIndex((x) => x.nombre === t.nombre) === i).map((t) => <option key={t.sa_id} value={t.nombre}>{t.nombre}</option>)}
+          </select>
+          {pideSA.length > 0 && <span className="sec chico">Para registrarlo allá piden: {pideSA.join(', ').toLowerCase()}.</span>}
+        </Campo>
       </div>
       <p className="sec chico" style={{ margin: 0 }}>{notaProxima(fr)}</p>
       <p className="sec chico" style={{ margin: 0 }}>El tipo de fluido define qué límites del semáforo aplican a este punto. Los datos del aceite nuevo salen de la ficha técnica del producto; si los dejas vacíos, se compara contra el valor típico del grado (el que se ve en gris).</p>

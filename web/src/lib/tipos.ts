@@ -193,6 +193,9 @@ export interface Equipo {
   activo: boolean
   /** Tipo de equipo de Smart Assistance (0172). */
   sa_tipo_equipo?: string | null
+  /** CODIGO/TAG del equipo en Smart Assistance (0173). */
+  sa_equipo?: string | null
+  sa_registrado_at?: string | null
 }
 
 export interface PuntoMuestreo {

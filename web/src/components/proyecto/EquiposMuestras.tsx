@@ -255,6 +255,7 @@ export function EditarEquipo({ equipo, proyectoId, onCerrar, onHecho, onCreado }
     const fila = {
       proyecto_id: proyectoId,
       sa_tipo_equipo: tipoSA || null,
+      sa_equipo: f.sa_equipo?.trim().toUpperCase() || null,
       sede: f.sede || null,
       codigo_cliente: f.codigo_cliente || null,
       tipo: f.tipo ?? 'otro',
@@ -275,7 +276,7 @@ export function EditarEquipo({ equipo, proyectoId, onCerrar, onHecho, onCreado }
       if (!r.encolada) await onHecho()
       if (nuevoId && !r.encolada) onCreado?.(nuevoId)
     } catch (e) {
-      setError(mensajeError(e))
+      setError(/sa_equipo_uq/.test(mensajeError(e)) ? 'Ese tag de Smart Assistance ya lo tiene otro equipo de este cliente.' : mensajeError(e))
     }
   }
 
@@ -303,6 +304,10 @@ export function EditarEquipo({ equipo, proyectoId, onCerrar, onHecho, onCreado }
             {tipoSA && !sa.tiposEquipo.some((t) => t.nombre === tipoSA) && <option value={tipoSA}>{tipoSA}</option>}
             {sa.tiposEquipo.map((t) => <option key={t.sa_id} value={t.nombre}>{t.nombre}</option>)}
           </select>
+        </Campo>
+        <Campo etiqueta={<>Tag en Smart Assistance <Info texto="Código único del equipo allá; los que ya están usan la placa. Se llena solo al registrarlo con la plantilla de carga masiva." /></>}>
+          <input id="eq-tag-sa" className="mono" value={f.sa_equipo ?? ''} onChange={(e) => set('sa_equipo', e.target.value)} placeholder={f.placa_serial || 'Placa'} />
+          {f.sa_registrado_at && <span className="sec chico">Registrado en Smart Assistance.</span>}
         </Campo>
         <Campo etiqueta="Marca">
           <input id="eq-marca" list="sa-marcas" value={f.marca ?? ''} onChange={(e) => set('marca', e.target.value)} onBlur={() => marca && marca.nombre !== f.marca && set('marca', marca.nombre)} autoComplete="off" />

@@ -221,3 +221,14 @@
   (`sa_tipo_componente`, `SA_TIPO_COMPONENTE`) y lo que allá piden
   obligatorio. Lógica en `lib/catalogoSA.ts` (con pruebas). El tipo propio
   sigue mandando en el semáforo.
+- Equipos a Smart Assistance con Excel (Andrea, 14/dic/2026; migración
+  0173), mientras se confirma la API: `/smart-assistance/equipos`
+  (`pages/RegistroEquiposSA.tsx`, lógica en `lib/plantillaEquiposSA.ts` con
+  pruebas). Se sube la plantilla de Equipos → Carga masiva (trae los equipos
+  que ya están allá: se reconocen por el tag y no se reenvían); la app la
+  llena con los equipos activos sin `sa_registrado_at`: tag = `sa_equipo`
+  (por defecto la placa), clase = `sa_tipo_equipo`, fabricante y modelo de
+  la lista u OTRO con el texto aparte (como las filas de Smart Assistance;
+  OTRO no está en su lista de validación pero su hoja de apoyo lo admite).
+  CODIGO DE COMPONENTE va vacío. La persona sube el archivo y marca "los
+  aceptó". La B2B no escribe en Smart Assistance.

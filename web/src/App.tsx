@@ -14,6 +14,7 @@ import ProyectoPagina from './pages/Proyecto'
 import Muestras from './pages/Muestras'
 import ImportarLab from './pages/ImportarLab'
 import RegistroSA from './pages/RegistroSA'
+import RegistroEquiposSA from './pages/RegistroEquiposSA'
 import MuestraPagina from './pages/Muestra'
 import QrPunto from './pages/QrPunto'
 import Kits from './pages/Kits'
@@ -65,6 +66,7 @@ export default function App() {
         <Route path="/muestra/:id" element={<MuestraPagina />} />
         <Route path="/importar-lab" element={<ImportarLab />} />
         <Route path="/smart-assistance" element={<RegistroSA />} />
+        <Route path="/smart-assistance/equipos" element={<RegistroEquiposSA />} />
         <Route path="/qr/:token" element={<QrPunto />} />
         <Route path="/kits" element={<Kits />} />
         <Route path="/lubricantes" element={<Lubricantes />} />

@@ -154,7 +154,7 @@ describe('resultados en Excel', () => {
     expect(inf.usoAceite).toBe(200)
     expect(inf.usoComponente).toBeNull()
     expect(inf.idComponente).toBe('MOTOR-01')
-    expect(inf.estado).toBe('precaucion')
+    expect(inf.estado).toBe('critico') // "alerta" de Smart Assistance
     expect(inf.comentario).toBeNull()
     const v = Object.fromEntries(inf.valores.filter((x) => x.codigo).map((x) => [x.codigo, x]))
     expect(v.fe.valor).toBe(8)

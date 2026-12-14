@@ -2,6 +2,7 @@ import { mensajeErrorSA } from '../../lib/excelLab'
 import { useState } from 'react'
 import { SelectorLubricante } from '../SelectorLubricante'
 import { sugerirFluido } from '../../lib/lubricante'
+import { estadoRevision, nombreCatalogo, type DatosLubricante } from '../../lib/fichaLubricante'
 import { notaProxima, proximaAproximada, textoFrecuencia } from '../../lib/muestreo'
 import { CampoBotella } from '../CampoBotella'
 import type { EstadoBotella } from '../../lib/botella'
@@ -318,15 +319,17 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
   const n = (v: unknown) => (v === '' || v == null ? null : Number(v))
 
   // Lubricante de SAREGO: viscosidad y TBN del aceite nuevo desde su ficha técnica (0170)
-  const [ficha, setFicha] = useState<{ fuente: string | null; nota: string | null } | null>(null)
-  const cargarFicha = async (nombre: string | null) => {
+  const [ficha, setFicha] = useState<{ fuente: string | null; nota: string | null; sinDatos: boolean; porRevisar: boolean } | null>(null)
+  const cargarFicha = async (texto: string | null) => {
     setFicha(null)
+    const nombre = nombreCatalogo(texto)
     if (!nombre) return
-    const { data } = await supabase.from('b2b_lubricante_datos').select('visc40, visc100, tbn, fuente, nota').eq('nombre', nombre).maybeSingle()
-    if (!data) return
-    const d = data as { visc40: number | null; visc100: number | null; tbn: number | null; fuente: string | null; nota: string | null }
-    setF((x) => ({ ...x, visc40_nuevo: d.visc40, visc100_nuevo: d.visc100, tbn_nuevo: d.tbn }))
-    setFicha({ fuente: d.fuente, nota: d.nota })
+    const { data } = await supabase.from('b2b_lubricante_datos').select('*').eq('nombre', nombre).maybeSingle()
+    const d = (data ?? null) as DatosLubricante | null
+    // Otro producto: los valores del anterior ya no sirven
+    setF((x) => ({ ...x, visc40_nuevo: d?.visc40 ?? null, visc100_nuevo: d?.visc100 ?? null, tbn_nuevo: d?.tbn ?? null }))
+    const estado = estadoRevision(d)
+    setFicha({ fuente: d?.fuente ?? null, nota: d?.nota ?? null, sinDatos: estado === 'sin_datos', porRevisar: estado === 'por_revisar' })
   }
 
   const guardar = async () => {
@@ -379,13 +382,18 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
               void cargarFicha(l.codigo ? l.producto : null)
             }}
           />
-          {ficha && (
+          {ficha && (ficha.sinDatos ? (
+            <span className="sec chico">
+              Este producto no tiene ficha cargada: la viscosidad y el TBN que pongas aquí quedan guardados para los siguientes puntos con este producto (<Link to="/lubricantes">Lubricantes</Link>).
+            </span>
+          ) : (
             <span className="sec chico">
               Viscosidad y TBN de la{' '}
-              {ficha.fuente ? <a href={ficha.fuente} target="_blank" rel="noreferrer">ficha técnica</a> : 'ficha técnica'}
+              {ficha.fuente ? <a href={ficha.fuente} target="_blank" rel="noreferrer">ficha técnica</a> : 'ficha del equipo'}
               {ficha.nota ? ` · ${ficha.nota}` : ''}
+              {ficha.porRevisar ? <> · <Link to="/lubricantes">ficha por revisar</Link></> : ''}
             </span>
-          )}
+          ))}
         </Campo>
         <Campo etiqueta="Capacidad (L)"><input id="pt-cap" type="number" value={f.capacidad_litros ?? ''} onChange={(e) => set('capacidad_litros', e.target.value)} /></Campo>
         <Campo etiqueta="Tipo de fluido y grado"><Selector valor={f.fluido_codigo ?? ''} onCambio={(v) => set('fluido_codigo', v)} opciones={Object.fromEntries((fluidos ?? []).map((x) => [x.codigo, x.nombre]))} vacio="Elige el fluido" /></Campo>

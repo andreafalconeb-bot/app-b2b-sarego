@@ -8,7 +8,7 @@ import { Campo, ErrorMsg, Pill, mensajeError } from '../components/ui'
 import { abrirLibro, escribirFilas, guardarLibro, type Libro } from '../lib/xlsx'
 import { edadComponente, filaPlantilla, leerPlantillaMuestras, mensajeErrorSA, problemasMuestraSA, type MuestraParaSA, type PlantillaMuestras } from '../lib/excelLab'
 
-interface Proyecto {
+export interface Proyecto {
   id: string
   razon_social: string
   nombre_comercial: string | null
@@ -41,7 +41,7 @@ interface MuestraSA {
   } | null
 }
 
-const SEL_PROYECTO = 'id, razon_social, nombre_comercial, sa_operacion, sa_nivel_servicio'
+export const SEL_PROYECTO = 'id, razon_social, nombre_comercial, sa_operacion, sa_nivel_servicio'
 const ABIERTAS = ['programada', 'kit_entregado', 'tomada', 'enviada', 'recibida_lab']
 
 /** La fecha local (Venezuela) de un timestamptz. */
@@ -51,7 +51,7 @@ const fechaLocal = (iso: string | null) => {
   const d = new Date(iso)
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
-const nombre = (p: Proyecto) => p.nombre_comercial || p.razon_social
+export const nombre = (p: Proyecto) => p.nombre_comercial || p.razon_social
 
 export default function RegistroSA() {
   const permisos = usePermisos()
@@ -225,7 +225,10 @@ export default function RegistroSA() {
             Después subes la plantilla llena en Smart Assistance y marcas aquí que quedaron registradas.
           </div>
         </div>
-        <Link className="boton" to="/muestras">Ver muestras</Link>
+        <div className="fila">
+          <Link className="boton" to="/smart-assistance/equipos">Equipos</Link>
+          <Link className="boton" to="/muestras">Ver muestras</Link>
+        </div>
       </div>
 
       <section className="tarjeta pila" style={{ marginBottom: 12 }}>
@@ -374,7 +377,7 @@ function SiNo({ valor, onCambio }: { valor: boolean | null; onCambio: (v: string
 }
 
 /** La primera vez: a qué proyecto corresponde esta operación de Smart Assistance. */
-function AsociarOperacion({ operacion, asociar }: { operacion: string; asociar: (p: Proyecto) => void }) {
+export function AsociarOperacion({ operacion, asociar }: { operacion: string; asociar: (p: Proyecto) => void }) {
   const [buscar, setBuscar] = useState('')
   const [lista, setLista] = useState<Proyecto[]>([])
   const [elegido, setElegido] = useState('')

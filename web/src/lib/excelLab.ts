@@ -216,7 +216,7 @@ export interface PlantillaMuestras {
 }
 
 /** Las listas de valores válidos de cada columna, según las validaciones de la hoja. */
-function listasDeValidacion(libro: Libro, hoja: string): Record<number, string[]> {
+export function listasDeValidacion(libro: Libro, hoja: string): Record<number, string[]> {
   const h = hojas(libro).find((x) => x.nombre === hoja)
   if (!h || !libro[h.ruta]) return {}
   const xml = new TextDecoder().decode(libro[h.ruta])

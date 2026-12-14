@@ -191,6 +191,8 @@ export interface Equipo {
   odometro: number | null
   notas: string | null
   activo: boolean
+  /** Tipo de equipo de Smart Assistance (0172). */
+  sa_tipo_equipo?: string | null
 }
 
 export interface PuntoMuestreo {
@@ -203,6 +205,8 @@ export interface PuntoMuestreo {
   capacidad_litros: number | null
   /** Tipo de fluido + grado (b2b_fluidos, migración 0162). */
   fluido_codigo?: string | null
+  /** Tipo de componente de Smart Assistance (0172). */
+  sa_tipo_componente?: string | null
   /** Ficha técnica del aceite nuevo, para comparar en % (migración 0161). */
   visc40_nuevo?: number | null
   visc100_nuevo?: number | null

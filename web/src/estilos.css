@@ -229,3 +229,8 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 .fluido-lista button:hover { background: var(--acento-suave); }
 .fluido-lista .fluido-otro { border-top: 1px solid var(--borde); border-radius: 0; color: var(--acento); font-weight: 600; }
 .fluido-elegido { display: flex; gap: 6px; align-items: center; justify-content: flex-start; text-align: left; width: 100%; }
+
+/* ⓘ con nota (Info) */
+.info { position: relative; display: inline-block; margin-left: 4px; cursor: help; color: var(--acento, #0b5d7a); font-weight: 600; }
+.info-nota { position: absolute; z-index: 20; left: 0; top: 1.4em; width: min(260px, 70vw); padding: 8px 10px; border-radius: 6px;
+  background: var(--texto, #1d2939); color: var(--fondo, #fff); font-size: .8rem; font-weight: 400; line-height: 1.35; box-shadow: 0 4px 12px rgba(0,0,0,.2); }

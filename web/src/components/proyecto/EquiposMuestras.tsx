@@ -12,7 +12,7 @@ import type { Equipo, Fluido, Muestra, PuntoMuestreo } from '../../lib/tipos'
 import { COMPONENTES, GRUPOS_EQUIPO, NOMBRE_ESTADO_MUESTRA, TIPOS_EQUIPO, etiqueta } from '../../lib/catalogos'
 import { codigoMuestra, fecha, hoyISO, numero } from '../../lib/formato'
 import { imprimirEtiquetas } from '../../lib/qr'
-import { AvisoCache, Campo, Cargando, ErrorMsg, Modal, Pill, PillSemaforo, Selector, Vacio, mensajeError, useCarga } from '../ui'
+import { AvisoCache, Campo, Cargando, ErrorMsg, Info, Modal, Pill, PillSemaforo, Selector, Vacio, mensajeError, useCarga } from '../ui'
 import type { PropsPestana } from '../../pages/Proyecto'
 import ExportarFlota from './ExportarFlota'
 import LimitesSemaforo from '../LimitesSemaforo'
@@ -317,6 +317,18 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
   const fr = { frecuencia_dias: num0(f.frecuencia_dias), frecuencia_horas: num0(f.frecuencia_horas), frecuencia_km: num0(f.frecuencia_km) }
   const n = (v: unknown) => (v === '' || v == null ? null : Number(v))
 
+  // Lubricante de SAREGO: viscosidad y TBN del aceite nuevo desde su ficha técnica (0170)
+  const [ficha, setFicha] = useState<{ fuente: string | null; nota: string | null } | null>(null)
+  const cargarFicha = async (nombre: string | null) => {
+    setFicha(null)
+    if (!nombre) return
+    const { data } = await supabase.from('b2b_lubricante_datos').select('visc40, visc100, tbn, fuente, nota').eq('nombre', nombre).maybeSingle()
+    if (!data) return
+    const d = data as { visc40: number | null; visc100: number | null; tbn: number | null; fuente: string | null; nota: string | null }
+    setF((x) => ({ ...x, visc40_nuevo: d.visc40, visc100_nuevo: d.visc100, tbn_nuevo: d.tbn }))
+    setFicha({ fuente: d.fuente, nota: d.nota })
+  }
+
   const guardar = async () => {
     const fila = {
       equipo_id: f.equipo_id,
@@ -334,6 +346,8 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
       frecuencia_km: n(f.frecuencia_km),
       proxima_muestra: f.proxima_muestra || null,
       sa_componente: f.sa_componente?.trim() || null,
+      horas_equipo_componente: n(f.horas_equipo_componente),
+      km_equipo_componente: n(f.km_equipo_componente),
     }
     try {
       const nuevoId = f.id ? null : crypto.randomUUID()
@@ -357,13 +371,21 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
             key={f.id ?? 'nuevo'}
             componente={f.componente}
             valor={{ producto: f.lubricante_actual ?? '', codigo: f.producto_codigo ?? null }}
-            onCambio={(l) =>
+            onCambio={(l) => {
               setF((x) => {
                 const sug = l.codigo && !x.fluido_codigo ? sugerirFluido(l.producto, x.componente, fluidos ?? []) : null
                 return { ...x, lubricante_actual: l.producto, producto_codigo: l.codigo, ...(sug ? { fluido_codigo: sug } : {}) }
               })
-            }
+              void cargarFicha(l.codigo ? l.producto : null)
+            }}
           />
+          {ficha && (
+            <span className="sec chico">
+              Viscosidad y TBN de la{' '}
+              {ficha.fuente ? <a href={ficha.fuente} target="_blank" rel="noreferrer">ficha técnica</a> : 'ficha técnica'}
+              {ficha.nota ? ` · ${ficha.nota}` : ''}
+            </span>
+          )}
         </Campo>
         <Campo etiqueta="Capacidad (L)"><input id="pt-cap" type="number" value={f.capacidad_litros ?? ''} onChange={(e) => set('capacidad_litros', e.target.value)} /></Campo>
         <Campo etiqueta="Tipo de fluido y grado"><Selector valor={f.fluido_codigo ?? ''} onCambio={(v) => set('fluido_codigo', v)} opciones={Object.fromEntries((fluidos ?? []).map((x) => [x.codigo, x.nombre]))} vacio="Elige el fluido" /></Campo>
@@ -373,7 +395,13 @@ export function EditarPunto({ punto, onCerrar, onHecho, onCreado }: { punto: Par
         <Campo etiqueta="Muestrear cada (días)"><input id="pt-dias" type="number" value={f.frecuencia_dias ?? ''} onChange={(e) => set('frecuencia_dias', e.target.value)} /></Campo>
         <Campo etiqueta="o cada (horas de operación)"><input id="pt-horas" type="number" value={f.frecuencia_horas ?? ''} onChange={(e) => set('frecuencia_horas', e.target.value)} /></Campo>
         <Campo etiqueta="o cada (km)"><input id="pt-km" type="number" value={f.frecuencia_km ?? ''} onChange={(e) => set('frecuencia_km', e.target.value)} /></Campo>
-        <Campo etiqueta={proximaAproximada(fr) ? 'Próxima muestra (aproximada, recordatorio)' : 'Próxima muestra'}><input id="pt-prox" type="date" value={f.proxima_muestra ?? ''} onChange={(e) => set('proxima_muestra', e.target.value)} /></Campo>
+        <Campo etiqueta={<>Chequeo próxima muestra <Info texto={proximaAproximada(fr) ? 'Fecha aproximada: se debe chequear que las horas o km del equipo sean los correspondientes.' : 'Fecha del próximo chequeo. Si el punto se muestrea por horas o km, la fecha es aproximada: se debe chequear que las horas o km sean los correspondientes.'} /></>}><input id="pt-prox" type="date" value={f.proxima_muestra ?? ''} onChange={(e) => set('proxima_muestra', e.target.value)} /></Campo>
+        <Campo etiqueta={<>Horómetro del equipo al instalar o reparar el componente <Info texto="Con esto la app calcula las horas del componente: horas del equipo en la toma menos este número. Vacío = el componente tiene las mismas horas que el equipo (nunca se ha cambiado ni reparado)." /></>}>
+          <input type="number" inputMode="decimal" value={f.horas_equipo_componente ?? ''} onChange={(e) => set('horas_equipo_componente', e.target.value)} placeholder="Vacío = original" />
+        </Campo>
+        <Campo etiqueta={<>u odómetro (km) al instalar o reparar el componente <Info texto="Km del componente = km del equipo en la toma menos este número. Vacío = original." /></>}>
+          <input type="number" inputMode="decimal" value={f.km_equipo_componente ?? ''} onChange={(e) => set('km_equipo_componente', e.target.value)} placeholder="Vacío = original" />
+        </Campo>
         <Campo etiqueta="Código del componente en Smart Assistance"><input id="pt-sa" value={f.sa_componente ?? ''} onChange={(e) => set('sa_componente', e.target.value)} placeholder="Ej.: CATC13" /></Campo>
       </div>
       <p className="sec chico" style={{ margin: 0 }}>{notaProxima(fr)}</p>

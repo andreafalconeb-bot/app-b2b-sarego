@@ -90,6 +90,13 @@ describe('plantilla de muestras', () => {
     expect(f).toHaveLength(17)
   })
 
+  it('las horas del componente descuentan las de cuando se instaló', () => {
+    const p = leerPlantillaMuestras(plantilla())
+    expect(filaPlantilla(muestra({ horasBaseComponente: 10000 }), p).slice(5, 7)).toEqual(['2500', 'horas'])
+    expect(filaPlantilla(muestra({ horasEquipo: null, kmEquipo: 250000, kmBaseComponente: 200000 }), p).slice(5, 7)).toEqual(['50000', 'km'])
+    expect(problemasMuestraSA(muestra({ horasBaseComponente: 13000 }), p, new Date('2026-12-13T12:00:00'))[0]).toMatch(/menor/)
+  })
+
   it('avisa lo que impide registrarla', () => {
     const p = leerPlantillaMuestras(plantilla())
     const hoy = new Date('2026-12-13T12:00:00')

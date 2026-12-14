@@ -212,6 +212,9 @@ export interface PuntoMuestreo {
   producto_codigo?: string | null
   /** Código del componente en Smart Assistance (migración 0169). */
   sa_componente?: string | null
+  /** Lectura del equipo al instalar o reparar el componente (0170). */
+  horas_equipo_componente?: number | null
+  km_equipo_componente?: number | null
   frecuencia_dias: number | null
   proxima_muestra: string | null
   qr_token: string

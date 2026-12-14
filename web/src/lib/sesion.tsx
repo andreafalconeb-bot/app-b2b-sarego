@@ -101,6 +101,8 @@ export function usePermisos() {
     ingeniero: rol === 'ingeniero' || rol === 'ingeniero_jefe' || rol === 'vendedor',
     laboratorio: rol === 'laboratorio',
     leeTodo: admin || ['gerente', 'oficina', 'laboratorio', 'credito', 'gerencia_general', 'ingeniero_jefe', 'marketing'].includes(rol ?? ''),
+    // Revisan y corrigen las fichas de los lubricantes (0171, b2b_puede_fichas)
+    fichas: admin || ['gerente', 'ingeniero_jefe', 'ingeniero', 'laboratorio'].includes(rol ?? ''),
     soloLectura: rol === 'credito' || rol === 'gerencia_general' || rol === 'marketing',
   }
 }

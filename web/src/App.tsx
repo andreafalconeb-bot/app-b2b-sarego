@@ -17,6 +17,7 @@ import RegistroSA from './pages/RegistroSA'
 import MuestraPagina from './pages/Muestra'
 import QrPunto from './pages/QrPunto'
 import Kits from './pages/Kits'
+import Lubricantes from './pages/Lubricantes'
 import Equipo from './pages/Equipo'
 import Notificaciones from './pages/Notificaciones'
 import Grupos from './pages/Grupos'
@@ -66,6 +67,7 @@ export default function App() {
         <Route path="/smart-assistance" element={<RegistroSA />} />
         <Route path="/qr/:token" element={<QrPunto />} />
         <Route path="/kits" element={<Kits />} />
+        <Route path="/lubricantes" element={<Lubricantes />} />
         <Route path="/equipo" element={<Equipo />} />
         <Route path="/notificaciones" element={<Notificaciones />} />
         <Route path="*" element={<Navigate to="/" replace />} />

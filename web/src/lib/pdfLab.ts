@@ -102,8 +102,10 @@ const despues = (lineas: string[], etiqueta: RegExp): string | null => {
 function estadoDe(t: string | null): Semaforo | null {
   if (!t) return null
   const e = t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-  if (/critico|anormal|severo|urgente/.test(e)) return 'critico'
-  if (/precaucion|alerta|atencion|marginal/.test(e)) return 'precaucion'
+  // Smart Assistance usa normal / precaución / alerta: "alerta" es su nivel más
+  // grave (tablero de RJK: 3 normal, 1 precaución, 5 alerta), equivale a crítico.
+  if (/critico|anormal|severo|urgente|alerta/.test(e)) return 'critico'
+  if (/precaucion|atencion|marginal/.test(e)) return 'precaucion'
   if (/normal/.test(e)) return 'normal'
   return null
 }

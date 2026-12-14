@@ -42,8 +42,10 @@ const esEstadoDeEnsayo = (c: string) => /\s-\s*estado\s*$/i.test(c)
 export function estadoSA(t: string | null | undefined): Semaforo | null {
   if (!t) return null
   const e = sinTildes(t)
-  if (/critico|anormal|severo|urgente/.test(e)) return 'critico'
-  if (/precaucion|alerta|atencion|marginal/.test(e)) return 'precaucion'
+  // Smart Assistance usa normal / precaución / alerta: "alerta" es su nivel más
+  // grave (tablero de RJK: 3 normal, 1 precaución, 5 alerta), equivale a crítico.
+  if (/critico|anormal|severo|urgente|alerta/.test(e)) return 'critico'
+  if (/precaucion|atencion|marginal/.test(e)) return 'precaucion'
   if (/normal/.test(e)) return 'normal'
   return null
 }

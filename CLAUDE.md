@@ -191,7 +191,7 @@
   `lib/xlsx.ts`, con pruebas, sin IA ni servicios): cruza por botella, luego
   por `sa_componente`; origen 'excel'; el Excel no se adjunta (trae a varios
   clientes). Agua solo de Karl Fischer (ppm seguro). "alerta" de Smart
-  Assistance se toma como precaución (falta confirmar con ellos).
+  Assistance se toma como crítico (0171, ver abajo).
 - Ficha del lubricante (Andrea, 14/dic/2026; migración 0170): al elegir un
   lubricante de SAREGO en el punto se cargan viscosidad a 40 y 100 °C y TBN
   del aceite nuevo desde `b2b_lubricante_datos` (por el nombre del
@@ -199,3 +199,14 @@
   corrigen el Administrador o el Jefe de ingeniería). La fecha del punto se
   llama "Chequeo próxima muestra", con ⓘ (`Info` en `components/ui.tsx`):
   con horas o km es aproximada y hay que chequear la lectura.
+- Fichas de lubricantes (Andrea, 14/dic/2026; migración 0171): menú
+  **Lubricantes** (`pages/Lubricantes.tsx`, lógica en `lib/fichaLubricante.ts`
+  con pruebas). Cada producto del catálogo con viscosidad 40/100 °C, TBN,
+  ficha y estado de revisión: se compara con la ficha vigente cada 12 meses
+  (casi siempre cambia solo el nivel de servicio). Revisan y corrigen el
+  Administrador, Jefe de ingeniería, Ingeniero de proyecto y laboratorio
+  (`fichas` en `usePermisos`); cambiar un valor que ya estaba pide motivo;
+  historial en `b2b_lubricante_historial`. Sin ficha, lo primero que alguien
+  pone en un punto con ese producto queda para los siguientes (trigger de la
+  base, solo llena vacíos). "alerta" de Smart Assistance = **crítico** (es su
+  nivel más grave: normal / precaución / alerta).

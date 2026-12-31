@@ -42,6 +42,9 @@
   31/dic/2026; migración 0177): la B2B sabe que la empresa existe, pero no
   ve sus activos ni su sincronización, salvo el ingeniero que el cliente
   autorizó.
+- Recuperar contraseña (Andrea, 31/dic/2026): `pages/OlvideClave.tsx` y
+  `pages/NuevaClave.tsx`, con la Edge Function `recuperar-clave` del repo
+  retail (0178). Iguales en EnMarcha.
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app: abrir el PR, unirlo a `main` cuando `tsc`, las

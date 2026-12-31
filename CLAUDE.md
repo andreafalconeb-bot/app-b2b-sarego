@@ -242,3 +242,5 @@
   OTRO no está en su lista de validación pero su hoja de apoyo lo admite).
   CODIGO DE COMPONENTE va vacío. La persona sube el archivo y marca "los
   aceptó". La B2B no escribe en Smart Assistance.
+- La app de flotas de los clientes se llama **Cuídalo IA** y vive en
+  `cuidaloia.app` (Andrea, 31/dic/2026; antes EnMarcha en flota.distribuidorasarego.com).

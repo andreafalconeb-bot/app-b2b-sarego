@@ -12,7 +12,7 @@ import { Campo, Cargando, ErrorMsg, Modal, Pill, Vacio, mensajeError, useCarga }
 // los clientes. Se ACTIVA con el código del ERP; desde ahí la base programa
 // la agenda de contacto (cada 30 días y revisión cada 90) y crea su
 // empresa en Flota SAREGO, la use o no el cliente (migración 0141).
-const URL_FLOTA = 'https://flota.distribuidorasarego.com'
+const URL_FLOTA = 'https://cuidaloia.app'
 
 interface CandidatoErp {
   cliente_erp_id: string

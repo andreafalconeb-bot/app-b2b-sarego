@@ -30,7 +30,7 @@ export default function Login() {
             <div className="sec chico">Prospección corporativa y análisis de aceite</div>
           </div>
         </div>
-        <p className="sec chico" style={{ margin: 0 }}>Esta app tiene su propia contraseña, distinta de la retail y de EnMarcha.</p>
+        <p className="sec chico" style={{ margin: 0 }}>Esta app tiene su propia contraseña, distinta de la retail y de Cuídalo IA.</p>
         <label className="campo">
           <span>Correo</span>
           <input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />

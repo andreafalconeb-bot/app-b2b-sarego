@@ -79,7 +79,7 @@ function Personas() {
       <CrearCuenta onHecho={async () => { await recargar(); await recargarSesion() }} />
       <section className="tarjeta pila">
         <h2>Dar acceso B2B</h2>
-        <p className="sec chico" style={{ margin: 0 }}>Para quien ya tiene cuenta de la B2B y le falta el rol. Si solo tiene cuenta en la retail o en EnMarcha, créale una aquí arriba con el mismo correo.</p>
+        <p className="sec chico" style={{ margin: 0 }}>Para quien ya tiene cuenta de la B2B y le falta el rol. Si solo tiene cuenta en la retail o en Cuídalo IA, créale una aquí arriba con el mismo correo.</p>
         <Campo etiqueta="Buscar por nombre"><input value={q} onChange={(e) => void buscar(e.target.value)} /></Campo>
         {resultados.map((r) => (
           <div key={r.user_id} className="fila-entre">

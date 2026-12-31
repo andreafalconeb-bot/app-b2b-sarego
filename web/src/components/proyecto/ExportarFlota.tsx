@@ -9,7 +9,7 @@ import type { Proyecto } from '../../lib/tipos'
 // de lubricantes usados". La base hace el trabajo (migración 0140,
 // flota_exportar_desde_b2b); se puede repetir sin duplicar, y los
 // análisis nuevos pasan solos después.
-const URL_FLOTA = 'https://flota.distribuidorasarego.com'
+const URL_FLOTA = 'https://cuidaloia.app'
 const ETAPAS_CLIENTE = ['ganado', 'expansion']
 
 type EnFlota = { empresa_id: string; nombre: string; activos: number | null; analisis: number | null }

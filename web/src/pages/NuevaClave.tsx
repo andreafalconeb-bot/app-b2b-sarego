@@ -61,7 +61,7 @@ export default function NuevaClave() {
       ) : (
         <form className="tarjeta pila" style={{ width: 'min(380px, 100%)', gap: 14 }} onSubmit={(e) => void guardar(e)}>
           <h1>Crea una contraseña nueva</h1>
-          <p className="sec chico" style={{ margin: 0 }}>Es la misma de la app retail y de EnMarcha. Al guardar se cierra tu sesión en los demás equipos.</p>
+          <p className="sec chico" style={{ margin: 0 }}>Es solo de esta app. Al guardar se cierra tu sesión en los demás equipos.</p>
           <label className="campo">
             <span>Contraseña nueva</span>
             <input type="password" autoComplete="new-password" required value={clave} onChange={(e) => setClave(e.target.value)} />

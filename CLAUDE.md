@@ -44,7 +44,10 @@
   autorizó.
 - Recuperar contraseña (Andrea, 31/dic/2026): `pages/OlvideClave.tsx` y
   `pages/NuevaClave.tsx`, con la Edge Function `recuperar-clave` del repo
-  retail (0178). Iguales en EnMarcha.
+  retail (0181). Iguales en EnMarcha.
+- Cuentas aparte (0184, Andrea 31/dic/2026): la B2B no comparte usuarios
+  ni claves con la retail ni EnMarcha (`lib/entrar.ts`). "Crear cuenta"
+  hace una cuenta de la B2B aunque el correo ya exista en otra app.
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app: abrir el PR, unirlo a `main` cuando `tsc`, las

@@ -33,7 +33,7 @@ export default function CambiarClave() {
       <form className="tarjeta pila" style={{ width: 'min(380px, 100%)', gap: 14 }} onSubmit={guardar}>
         <h1>Crea tu contraseña</h1>
         <p className="sec chico" style={{ margin: 0 }}>
-          Entraste con una contraseña provisional. Elige una tuya para seguir: es la misma de la app retail y de Flota SAREGO.
+          Entraste con una contraseña provisional. Elige una tuya para seguir: es solo de esta app.
         </p>
         <label className="campo">
           <span>Contraseña nueva</span>

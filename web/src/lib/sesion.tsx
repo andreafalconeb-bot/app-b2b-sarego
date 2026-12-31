@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { esCuentaAjena } from './entrar'
 import type { Etapa, Rol, UsuarioB2B } from './tipos'
 import { leerConCache } from './offline'
 
@@ -27,6 +28,11 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     if (!s) {
       setYo(null)
       setCargando(false)
+      return
+    }
+    // La sesión quedó abierta con la cuenta de otra app: cada una tiene la suya
+    if (await esCuentaAjena()) {
+      await supabase.auth.signOut({ scope: 'local' })
       return
     }
     try {

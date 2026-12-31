@@ -79,7 +79,7 @@ function Personas() {
       <CrearCuenta onHecho={async () => { await recargar(); await recargarSesion() }} />
       <section className="tarjeta pila">
         <h2>Dar acceso B2B</h2>
-        <p className="sec chico" style={{ margin: 0 }}>Para quien ya tiene cuenta en la app retail. Entra con el mismo usuario y contraseña.</p>
+        <p className="sec chico" style={{ margin: 0 }}>Para quien ya tiene cuenta de la B2B y le falta el rol. Si solo tiene cuenta en la retail o en EnMarcha, créale una aquí arriba con el mismo correo.</p>
         <Campo etiqueta="Buscar por nombre"><input value={q} onChange={(e) => void buscar(e.target.value)} /></Campo>
         {resultados.map((r) => (
           <div key={r.user_id} className="fila-entre">
@@ -141,7 +141,7 @@ function ElegirSucursales({ valor, onCambio }: { valor: string[]; onCambio: (v: 
 
 interface ResultadoCuenta {
   ok: boolean
-  estado: 'nueva' | 'convertida' | 'existente'
+  estado: 'nueva' | 'existente'
   claveNueva: boolean
   claveProvisional: string | null
   emailEnviado: boolean
@@ -169,7 +169,7 @@ function CrearCuenta({ onHecho }: { onHecho: () => Promise<void> }) {
       return setError(cuerpo?.error ?? error.message)
     }
     const r = data as ResultadoCuenta
-    const que = r.estado === 'nueva' ? 'Cuenta creada' : r.estado === 'convertida' ? 'La cuenta de Flota pasó a ser del personal de SAREGO' : 'La cuenta ya existía'
+    const que = r.estado === 'nueva' ? 'Cuenta creada' : 'La cuenta ya existía'
     const correo = r.emailEnviado
       ? 'Le llegó un correo con el enlace' + (r.claveNueva ? ' y su clave provisional.' : '.')
       : `El correo no salió (${r.emailError}).` + (r.claveProvisional ? ` Dale tú esta clave provisional: ${r.claveProvisional}` : '')

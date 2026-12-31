@@ -12,7 +12,7 @@ import type { Proyecto } from '../../lib/tipos'
 const URL_FLOTA = 'https://flota.distribuidorasarego.com'
 const ETAPAS_CLIENTE = ['ganado', 'expansion']
 
-type EnFlota = { empresa_id: string; nombre: string; activos: number; analisis: number }
+type EnFlota = { empresa_id: string; nombre: string; activos: number | null; analisis: number | null }
 type Resultado = {
   empresa_id: string
   empresa_nueva: boolean
@@ -77,10 +77,14 @@ export default function ExportarFlota({ proyecto, puedeEditar, equipos, analisis
       {enFlota && (
         <div className="fila chico">
           <span>
-            Empresa <b>{enFlota.nombre}</b>: {numero(enFlota.activos)} activos · {numero(enFlota.analisis)} análisis
+            Empresa <b>{enFlota.nombre}</b>
+            {enFlota.activos != null
+              ? <>: {numero(enFlota.activos)} activos · {numero(enFlota.analisis)} análisis</>
+              : '. Sus datos los ve solo el ingeniero que el cliente autorice.'}
           </span>
-          <a href={`${URL_FLOTA}/e/${enFlota.empresa_id}/activos`} target="_blank" rel="noreferrer">Ver sus activos en Flota</a>
-          <a href={`${URL_FLOTA}/e/${enFlota.empresa_id}/usuarios`} target="_blank" rel="noreferrer">Invitar usuarios del cliente</a>
+          {enFlota.activos != null && (
+            <a href={`${URL_FLOTA}/e/${enFlota.empresa_id}/activos`} target="_blank" rel="noreferrer">Ver sus activos en Flota</a>
+          )}
         </div>
       )}
 
@@ -97,7 +101,7 @@ export default function ExportarFlota({ proyecto, puedeEditar, equipos, analisis
         <div className="aviso ok chico">
           {hecho.empresa_nueva ? 'Se creó la empresa en Flota (versión completa, beneficio de cliente SAREGO). ' : 'Empresa actualizada en Flota. '}
           {hecho.activos_nuevos} activos nuevos, {hecho.activos_actualizados} actualizados, {hecho.compartimientos} compartimientos y {hecho.analisis} análisis.
-          {hecho.empresa_nueva && ' Falta invitar a los usuarios del cliente: usa "Invitar usuarios del cliente".'}
+          {hecho.empresa_nueva && ' Falta invitar a los usuarios del cliente: pídeselo al administrador de la app.'}
         </div>
       )}
       <ErrorMsg error={error} />

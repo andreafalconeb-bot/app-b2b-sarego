@@ -38,6 +38,10 @@
   ingeniero en jefe ve todo. Comisión: sin esquema todavía; la ingeniería
   suele ser complementaria y no cobra, salvo que sea el vendedor
   principal. La app no calcula comisiones.
+- Los datos de la app de flotas (EnMarcha) son del cliente (Andrea,
+  31/dic/2026; migración 0177): la B2B sabe que la empresa existe, pero no
+  ve sus activos ni su sincronización, salvo el ingeniero que el cliente
+  autorizó.
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app: abrir el PR, unirlo a `main` cuando `tsc`, las

@@ -271,8 +271,8 @@ export default function ClientePestana({ proyecto, puedeEditar, recargarProyecto
               </div>
               <p className="chico sec" style={{ marginBottom: 0 }}>
                 {r.flota.usuarios_cliente
-                  ? 'El cliente usa Flota: lo que cargue (lecturas, fallas, cambios de aceite) lo ves en su empresa.'
-                  : 'El cliente puede no usarla: SAREGO la alimenta con sus equipos y análisis de aceite. Invítalo desde Flota cuando quiera usarla.'}
+                  ? 'El cliente usa la app. Sus datos son suyos: solo los ve el ingeniero que el cliente autorice en su sección “Usuarios”.'
+                  : 'El cliente puede no usarla: SAREGO la alimenta con sus equipos y análisis de aceite. Cuando quiera usarla, lo invita el administrador de la app.'}
               </p>
             </>
           )}

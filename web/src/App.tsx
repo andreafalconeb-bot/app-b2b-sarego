@@ -4,6 +4,7 @@ import { configFaltante } from './lib/supabase'
 import Layout from './components/Layout'
 import Login from './pages/Login'
 import CambiarClave from './pages/CambiarClave'
+import NuevaClave from './pages/NuevaClave'
 import Inicio from './pages/Inicio'
 import Clientes from './pages/Clientes'
 import ClientesErp from './pages/ClientesErp'
@@ -35,6 +36,8 @@ export default function App() {
       </div>
     )
   }
+  // Enlace del correo para recuperar la contraseña
+  if (window.location.pathname === '/nueva-clave') return <NuevaClave />
   if (cargando) return <Cargando />
   if (!session) return <Login />
   if (yo?.debeCambiarClave) return <CambiarClave />

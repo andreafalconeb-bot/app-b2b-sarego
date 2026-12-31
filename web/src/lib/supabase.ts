@@ -5,7 +5,7 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
 export const configFaltante = !url || !anonKey
 
-// Misma base que la app retail, con cuentas aparte (0183)
+// Misma base que la app retail, con cuentas aparte (0184)
 export const supabase = createClient(url ?? 'http://localhost', anonKey ?? 'anon', {
   auth: { persistSession: true, autoRefreshToken: true },
 })

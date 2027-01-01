@@ -102,7 +102,7 @@ export function ActivarCliente({ proyecto, abierto, onCerrar, onListo }: {
         flota_error: string | null
       }
       if (r?.flota_error) {
-        setAviso('El cliente quedó activo, pero no se pudo crear su empresa en Flota: ' + r.flota_error + ' Puedes repetirlo desde Equipos y muestras.')
+        setAviso('El cliente quedó activo, pero no se pudo pasar a Cuídalo IA: ' + r.flota_error + ' Puedes repetirlo desde Equipos y muestras.')
       } else {
         onListo()
       }
@@ -258,14 +258,14 @@ export default function ClientePestana({ proyecto, puedeEditar, recargarProyecto
         <div className="tarjeta">
           <div className="fila-entre">
             <h2>Flota SAREGO</h2>
-            {r.flota && <a href={URL_FLOTA} target="_blank" rel="noreferrer">Abrir Flota SAREGO ↗</a>}
+            {r.flota && <a href={URL_FLOTA} target="_blank" rel="noreferrer">Abrir Cuídalo IA ↗</a>}
           </div>
           {!r.flota ? (
             <p className="sec">Todavía no tiene empresa en Flota. Créala desde <b>Equipos y muestras → Llevar a Flota</b>.</p>
           ) : (
             <>
               <div className="grid grid-3">
-                <Dato t="Activos en Flota" v={numero(r.flota.activos)} />
+                <Dato t="Activos en Cuídalo IA" v={numero(r.flota.activos)} />
                 <Dato t="Usuarios del cliente" v={r.flota.usuarios_cliente ? numero(r.flota.usuarios_cliente) : 'No la usa todavía'} />
                 <Dato t="Última sincronización" v={r.flota.ultima_sincronizacion_at ? fechaHora(r.flota.ultima_sincronizacion_at) : '—'} />
               </div>

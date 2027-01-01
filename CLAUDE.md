@@ -246,5 +246,10 @@
   OTRO no está en su lista de validación pero su hoja de apoyo lo admite).
   CODIGO DE COMPONENTE va vacío. La persona sube el archivo y marca "los
   aceptó". La B2B no escribe en Smart Assistance.
+- Cuídalo IA en su base propia (Andrea, 1/ene/2027; migraciones 0191 y 0192 del repo
+  retail): la B2B y el CRM siguen juntos. "Exportar a Cuídalo IA" (`ExportarFlota.tsx`) va
+  por la Edge Function `canal-cuidalo` (acción `exportar`) y la empresa se lee con
+  `b2b_empresa_cuidalo` (nombre, plan, usuarios). Activar un cliente la deja en la salida y
+  Cuídalo IA la recoge en unos minutos. Nada de aquí lee tablas `flota_*`.
 - La app de flotas de los clientes se llama **Cuídalo IA** y vive en
   `cuidaloia.app` (Andrea, 31/dic/2026; antes EnMarcha en flota.distribuidorasarego.com).

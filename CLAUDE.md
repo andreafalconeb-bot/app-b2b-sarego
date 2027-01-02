@@ -1,5 +1,9 @@
 # Notas para Claude
 
+- **FASE PREPARATORIA: NO HAY NINGÚN CLIENTE ACTIVO** (Andrea, 2/ene/2027: "recuerda todo el tiempo").
+  Ni en la B2B ni en Cuídalo IA. Todo lo que hay en las bases es de prueba o de demostración. Nada de lo que se decida debe suponer
+  clientes reales, usuarios que molestar ni historia que cuidar (p. ej., subir la versión de los términos
+  no afecta a nadie). Cuando entre el primer cliente real, Andrea lo dirá y se quita esta nota.
 - App B2B de SAREGO. La base de datos es la **misma Supabase de la app
   retail** (`andreafalconeb-bot/app-retail-lubricantes`). Los cambios de
   esquema van como migración **en ese repo** (tablas `b2b_*`, desde
